@@ -205,62 +205,37 @@
           <div class="hud-left">
             <div class="hearts" id="hearts" aria-label="プレイヤーHP"></div>
             <div class="guard-wrap" aria-label="ガード耐久">
-              <span class="guard-label">ガード耐久</span>
               <div class="guard-track"><div class="guard-fill" id="guardFill"></div></div>
-              <span class="guard-num" id="guardNum">100</span>
             </div>
           </div>
           <div class="hud-right">
-            <span class="phase-label" id="phaseLabel">個別フェーズ</span>
             <button class="sound-btn" id="btnSound" type="button">音 ON</button>
           </div>
         </div>
 
         <div class="bossbar" id="bossbar">
-          <div class="bname">名もなき騎士</div>
           <div class="boss-dots" id="bossDots" aria-label="ボスへのダメージ（9で本気モード）"></div>
-          <div class="bsub" id="bossSub">ボスへのダメージ 0 / 9 ― 9で本気モード</div>
         </div>
 
         <div class="dialogue" id="dialogue" hidden></div>
-        <div class="serious-note" id="seriousNote" hidden>※本気モードの攻撃は仮実装です（試作しながら調整中）</div>
 
         <div class="overlay" id="ovStart">
           <p class="ttl">ボス戦試作</p>
-          <p class="lead">敵の攻撃を<b>見切って</b>、対処を<b>選ぶ</b>戦い。まず止まった場面で対処を1つずつ覚え、次に止まらない本番で使い、ボスに<b>9ダメージ</b>を与えるところまでが今回の試作です。</p>
-          <div class="ctl-grid">
-            <span><b>←→ / A D</b>　移動</span>
-            <span><b>Shift / L</b>　ステップ（無敵なし・位置で避ける）</span>
-            <span><b>Space</b>　ジャンプ</span>
-            <span><b>J / X</b>　斬撃（1ダメージ）</span>
-            <span><b>K / S（長押し）</b>　ガード（耐久あり・受け続けるとブレイク）</span>
-            <span><b>U / C</b>　カウンター（全攻撃に可能／成功で3ダメージ＋ガード耐久回復）</span>
-          </div>
-          <p class="lead" style="font-size:13px">個別フェーズでは場面が止まっています。間違った入力では場面は動きません。正しい対処を入力してください。HPは5、回復はありません。</p>
           <div class="btn-row">
-            <button class="main-btn" id="btnStart" type="button">戦いを始める</button>
+            <button class="main-btn" id="btnStart" type="button">始める</button>
           </div>
-          <span class="key-note">タッチ操作でも遊べます（画面下のボタン）</span>
         </div>
 
         <div class="overlay death" id="ovDeath" hidden>
           <p class="ttl" id="deathTitle">倒れた</p>
           <p class="lead" id="deathText"></p>
           <div class="btn-row">
-            <button class="main-btn" id="btnRetryMixed" type="button">混合フェーズから再挑戦</button>
-            <button class="sub-btn" id="btnRetryTut" type="button">個別フェーズからやり直す</button>
+            <button class="main-btn" id="btnRetryMixed" type="button">再挑戦</button>
+            <button class="sub-btn" id="btnRetryTut" type="button">最初から</button>
           </div>
-          <span class="key-note">Rキーでも混合フェーズから再挑戦できます</span>
         </div>
       </section>
 
-      <section class="objective" aria-label="いまの場面">
-        <span class="step-badge" id="objBadge">場面 1 / 5</span>
-        <div>
-          <h2 id="objTitle">振り下ろし ― ステップで避けて、斬る</h2>
-          <p id="objText"></p>
-        </div>
-      </section>
 
       <div class="touch-controls" aria-label="タッチ操作">
         <div class="tc-group left">
@@ -268,27 +243,18 @@
           <button class="tc-btn" type="button" data-act="right" aria-label="右へ移動"><span class="arr">▶</span></button>
         </div>
         <div class="tc-group">
-          <button class="tc-btn" type="button" data-act="step" aria-label="ステップ">ステ<br>ップ</button>
-          <button class="tc-btn" type="button" data-act="guard" aria-label="ガード（長押し）">ガー<br>ド</button>
-          <button class="tc-btn" type="button" data-act="counter" aria-label="カウンター">カウ<br>ンター</button>
-          <button class="tc-btn" type="button" data-act="slash" aria-label="斬撃">斬</button>
-          <button class="tc-btn big" type="button" data-act="jump" aria-label="ジャンプ">跳</button>
+          <button class="tc-btn" type="button" data-act="step" aria-label="ステップ">Shift</button>
+          <button class="tc-btn" type="button" data-act="guard" aria-label="ガード（長押し）">K</button>
+          <button class="tc-btn" type="button" data-act="counter" aria-label="カウンター">U</button>
+          <button class="tc-btn" type="button" data-act="slash" aria-label="斬撃">J</button>
+          <button class="tc-btn big" type="button" data-act="jump" aria-label="ジャンプ">Space</button>
         </div>
       </div>
 
       <p class="controls-line">
-        <b>←→ / A D</b> 移動　・　<b>Shift / L</b> ステップ（無敵なし）　・　<b>Space</b> ジャンプ　・　<b>J / X</b> 斬撃（1ダメージ）　・　<b>K / S 長押し</b> ガード　・　<b>U / C</b> カウンター（3ダメージ＋耐久回復）　・　<b>R</b> 再挑戦
+        <b>←→ / A D</b>　・　<b>Shift / L</b>　・　<b>Space</b>　・　<b>J / X</b>　・　<b>K / S</b>　・　<b>U / C</b>　・　<b>R</b>
       </p>
 
-      <section class="legend" aria-label="予備動作の見分け方">
-        <h3>予備動作の見分け方（姿勢と色で読む）</h3>
-        <div class="legend-grid">
-          <div class="legend-item"><span class="swatch" style="color:var(--amber)"></span><span><b>振り下ろし</b> ― 武器を大きく振りかぶる（琥珀色）。横へステップで範囲を出て、地面に刺さった隙に斬る。ガード／カウンターも可能。</span></div>
-          <div class="legend-item"><span class="swatch" style="color:var(--cyan)"></span><span><b>横薙ぎ</b> ― 武器を低く引いて地面すれすれを薙ぐ（水色）。しゃがめない高さなのでジャンプで越える。カウンターも可能。</span></div>
-          <div class="legend-item"><span class="swatch" style="color:var(--magenta)"></span><span><b>本気モード（仮）</b> ― 突進斬り・跳躍落下・回転薙ぎ。予告は短く、間合いも詰めてくる。見切って対処を選ぶ力だけが頼り。</span></div>
-          <div class="legend-item"><span class="swatch" style="color:var(--ok)"></span><span><b>カウンター</b> ― 攻撃が当たる直前に合わせるのが最も危険で、最も大きい見返り（3ダメージ＋ガード耐久回復）。失敗しても罰は通常被弾のみ。</span></div>
-        </div>
-      </section>
     </main>
 
     <script>
@@ -448,11 +414,10 @@
       }
     }
     function addFloater(text, color, x, y){
-      floaters.push({ text:text, color:color, t:0, life:1.4, x:(x == null ? VW / 2 : x), y:(y == null ? 120 : y) });
+      /* 文字表示はボタン名のみのため、フローター文字は出さない */
     }
     function showDialogue(text, dur){
-      var el = document.getElementById('dialogue');
-      el.textContent = text; el.hidden = false; dialogueT = dur || 2.6;
+      /* 文字表示はボタン名のみのため、セリフ文字は出さない */
     }
     function hideDialogue(){ document.getElementById('dialogue').hidden = true; dialogueT = 0; }
 
@@ -467,31 +432,16 @@
       var gf = document.getElementById('guardFill');
       gf.style.width = Math.max(0, player.guard) + '%';
       gf.classList.toggle('low', player.guard < 34);
-      document.getElementById('guardNum').textContent = Math.max(0, Math.round(player.guard));
       var dots = dotsEl.children;
       for (var j = 0; j < dots.length; j++){
         dots[j].classList.toggle('on', j < boss.dmg);
         dots[j].classList.toggle('counter', false);
       }
-      var sub = document.getElementById('bossSub');
       var bar = document.getElementById('bossbar');
-      var lbl = document.getElementById('phaseLabel');
-      if (boss.serious){
-        sub.textContent = '本気モード ― この力は、物語の最後に相対するものと同じ';
-        bar.classList.add('serious'); lbl.textContent = '本気モード（仮）'; lbl.classList.add('serious');
-      } else if (mode === 'mixed' || mode === 'over'){
-        sub.textContent = 'ボスへのダメージ ' + boss.dmg + ' / 9 ― 9で本気モード';
-        bar.classList.remove('serious'); lbl.textContent = '混合フェーズ'; lbl.classList.remove('serious');
-      } else {
-        sub.textContent = '個別フェーズ ― ボスはまだ本気を出していない';
-        bar.classList.remove('serious'); lbl.textContent = '個別フェーズ'; lbl.classList.remove('serious');
-      }
+      bar.classList.toggle('serious', !!boss.serious);
     }
     function setObjective(badge, badgeCls, title, text){
-      var b = document.getElementById('objBadge');
-      b.textContent = badge; b.className = 'step-badge' + (badgeCls ? ' ' + badgeCls : '');
-      document.getElementById('objTitle').textContent = title;
-      document.getElementById('objText').innerHTML = text;
+      /* 文字表示はボタン名のみのため、場面名・説明文は出さない */
     }
 
     /* ============================================================
@@ -781,7 +731,6 @@
       boss = newBoss(); boss.x = 640; boss.state = 'idle'; boss.t = 1.1;
       particles = []; shockwaves = []; ghosts = []; floaters = [];
       cam.ts = 1.0; cam.tx = 480; cam.ty = 330;
-      document.getElementById('seriousNote').hidden = true;
       document.getElementById('ovDeath').hidden = true;
       setObjective('混合フェーズ', 'mixed', '見切って、対処を選ぶ', '振り下ろし（琥珀）と横薙ぎ（水色）を混ぜて来る。ステップ／ジャンプ／ガード／カウンターから、その攻撃への対処を選ぶこと。ボスに<b>9ダメージ</b>で本気モードに入る。敗れたら混合フェーズから再挑戦。');
       showDialogue('騎士「来い。覚えたことを、試させてもらう」', 2.4);
@@ -843,10 +792,10 @@
       var text = document.getElementById('deathText');
       if (overFrom === 'serious'){
         title.textContent = '敗北';
-        text.innerHTML = '本気の騎士の前に、なすすべなく倒れた。<br>だが、ここで倒れたことが始まりになる。<b>冒険はここから始まる</b> ― いつか成長した自分が、この騎士の前に戻ってくるために。<br><span style="color:var(--ink-dim);font-size:13px">（今回の試作は「最初の敗北まで」です）</span>';
+        text.innerHTML = '';
       } else {
         title.textContent = '倒れた';
-        text.innerHTML = '個別フェーズはやり直さなくていい。覚えた対処は残っている。<b>混合フェーズから再挑戦</b>して、見切る目を育てよう。';
+        text.innerHTML = '';
       }
       document.getElementById('ovDeath').hidden = false;
       updateHUD();
@@ -896,7 +845,6 @@
       shake = Math.max(shake, reducedMotion ? 0 : 8);
       showDialogue('騎士「……その腕で、よくぞここまで。ならば見せよう、本当の私を」', 3.2);
       setObjective('本気モード（仮）', 'serious', '攻撃がガラリと変わる', '突進斬り・跳躍落下・回転薙ぎ。予告は短く、休みも短い。今の自分には理不尽な力だ。それでも見切ろうとすることに意味がある。');
-      document.getElementById('seriousNote').hidden = false;
       updateHUD();
     }
 
@@ -1508,7 +1456,7 @@
     /* 入力プロンプト：斬る=敵の近く / 回避系=プレイヤーの近く */
     function drawPrompt(x, y, keyLabel, actionLabel, wrong){
       var bob = Math.sin(timeNow * 4) * 4;
-      var w = 118, h = 40;
+      var w = 84, h = 40;
       ctx.save();
       if (wrong) ctx.translate((Math.random() - 0.5) * 5, 0);
       ctx.translate(x - w / 2, y + bob - h);
@@ -1518,15 +1466,11 @@
       if (ctx.roundRect) ctx.roundRect(0, 0, w, h, 9); else ctx.rect(0, 0, w, h);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#101116';
-      ctx.fillRect(8, 8, 34, 24);
+      ctx.fillRect(8, 8, w - 16, 24);
       ctx.fillStyle = '#f4f1e8';
       ctx.font = '900 13px "Zen Kaku Gothic New", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(keyLabel, 25, 25);
-      ctx.fillStyle = '#ece9e2';
-      ctx.font = '700 13.5px "Zen Kaku Gothic New", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(actionLabel, 50, 25);
+      ctx.fillText(keyLabel, w / 2, 25);
       ctx.restore();
     }
     function drawTutPrompts(){
@@ -1538,13 +1482,6 @@
         else if (tut.scene === 2) drawPrompt(playerCx(), player.y - 26, 'K', 'ガード', wrong);
         else if (tut.scene === 3) drawPrompt(playerCx(), player.y - 26, 'K', 'ガード', wrong);
         else if (tut.scene === 4) drawPrompt(playerCx(), player.y - 26, 'U', 'カウンター', wrong);
-        // 止まっている合図
-        ctx.save();
-        ctx.fillStyle = 'rgba(236,233,226,0.75)';
-        ctx.font = '700 13px "Zen Kaku Gothic New", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('❚❚ 場面は止まっている ― 正しい対処を入力するまで動かない', 480, 84);
-        ctx.restore();
       } else if (tut.stage === 'waitSlash'){
         drawPrompt(bossCx(), boss.y - 30, 'J', '斬る', wrong);
       }
@@ -1623,12 +1560,6 @@
         var lb = labels[tut.scene];
         var pt = worldToScreen(playerCx(), player.y - 30);
         drawPrompt(pt.x, pt.y, lb[0], lb[1], wrong);
-        ctx.save();
-        ctx.fillStyle = 'rgba(236,233,226,0.8)';
-        ctx.font = '700 13px "Zen Kaku Gothic New", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('場面は止まっている ― 正しい対処を入力するまで動かない', VW / 2, 30);
-        ctx.restore();
       } else if (tut.stage === 'waitSlash'){
         var pt2 = worldToScreen(bossCx(), boss.y - 26);
         drawPrompt(pt2.x, pt2.y, 'J', '斬る', wrong);
@@ -1696,7 +1627,6 @@
     document.getElementById('btnRetryTut').addEventListener('click', function(){
       ensureAudio();
       document.getElementById('ovDeath').hidden = true;
-      document.getElementById('seriousNote').hidden = true;
       mode = 'tut';
       player = newPlayer(); boss = newBoss();
       setupScene(0);
