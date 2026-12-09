@@ -865,7 +865,7 @@ function updatePlayerCommon(dt){
       player.slashHitDone=true;
       if(distPB()<=SLASH_REACH+14&&Math.sign(boss.x-player.x)===player.dir){
         hitstop=Math.max(hitstop,0.045);SFX.hit();bossTakeDamage(1,false);
-        if(mode==='tut'&&scene===0&&phase==='approach'){phase='done';phaseT=0;setPose(boss,'ohPull');SFX.pull();}
+        if(mode==='tut'&&scene===0&&phase==='approach'){phase='done';phaseT=0;boss.pullT=0.55;setPose(boss,'ohPull');SFX.pull();}
       }
     }
     if(player.stateT>0.16){player.state='idle';setPose(player,'idle');}
@@ -924,8 +924,17 @@ function updateBossAttack(dt){
     }
   }else if(st==='ohStuck'){
     boss.pullT+=dt;
-    if(boss.pullT>0.55&&boss.pose!=='ohPull'){setPose(boss,'ohPull');SFX.pull();}
-    if(boss.pullT>=1.05){boss.stuck=false;boss.state='recover';boss.stateT=0;setPose(boss,'idle');dust(impactX(),GROUND,8,20);}
+    if(mode==='tut'&&scene===0&&phase!=='done'){
+      // Scene 1: keep struggling, but the sword stays stuck until the player's slash lands.
+      var pullPose=(boss.pullT%1.25)>0.6?'ohPull':'ohStuck';
+      if(boss.pose!==pullPose){
+        setPose(boss,pullPose);
+        if(pullPose==='ohPull'){SFX.pull();dust(impactX(),GROUND,3,12);}
+      }
+    }else{
+      if(boss.pullT>0.55&&boss.pose!=='ohPull'){setPose(boss,'ohPull');SFX.pull();}
+      if(boss.pullT>=1.05){boss.stuck=false;boss.state='recover';boss.stateT=0;setPose(boss,'idle');dust(impactX(),GROUND,8,20);}
+    }
   }else if(st==='swWindup'){
     if(boss.stateT>=boss._windupDur){boss.state='swSwing';boss.stateT=0;setPose(boss,'swSwing');boss._trailOn=true;SFX.swingLow();}
   }else if(st==='swSwing'){
@@ -1014,7 +1023,7 @@ function nextScene(){
 }
 function updateTut(dt){
   sceneT+=dt;phaseT+=dt;wrongT-=dt;
-  bossFacePlayer();
+  if(!(scene===0&&boss.stuck))bossFacePlayer();
   if(phase==='done'){
     updatePlayerCommon(dt);updateBossAttack(dt);
     if(phaseT>1.0)nextScene();
@@ -1043,9 +1052,6 @@ function updateTut(dt){
       playerFreeMove(dt,false);
       if(buffered('slash')){consume('slash');doSlash();}
       updateBossAttack(dt);updatePlayerCommon(dt);
-      if(boss.state==='recover'&&phase!=='done'){ // pulled out before slash: reset the beat
-        phase='enter';phaseT=0;boss.x=player.x+300;
-      }
     }
   }else if(scene===1){
     if(phase==='enter'){
