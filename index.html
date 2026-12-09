@@ -613,6 +613,8 @@ function buildSprites(){
   BF.walk3=buildBossFrame({legs:'w1',uy:1,hand:[32,21],tip:[53,39]},PAL_B);
   BF.ohWindup0=buildBossFrame({legs:'stand',ux:-1,uy:1,hand:[30,15],tip:[48,2]},PAL_B);
   BF.ohWindup1=buildBossFrame({legs:'crouch',ux:-2,uy:5,hand:[30,15],tip:[50,0]},PAL_B);
+  // mid-swing: blade descending toward the player's chest, tip just short of the body (guard-scene freeze pose)
+  BF.ohSwingMid=buildBossFrame({legs:'lunge',ux:2,uy:2,hand:[35,10],tip:[52,22]},PAL_B);
   BF.ohSwing=buildBossFrame({legs:'lunge',ux:3,uy:3,hand:[36,24],tip:[62,41]},PAL_B);
   BF.ohStuck=buildBossFrame({legs:'lunge',ux:3,uy:4,hand:[36,26],tip:[62,41],stuck:true},PAL_B);
   BF.ohPull=buildBossFrame({legs:'lunge',ux:0,uy:2,hand:[34,25],tip:[61,40],stuck:true},PAL_B);
@@ -640,6 +642,7 @@ function frameFor(ch,isBoss){
       case 'ohWindup':{
         var p=ch._windupDur?clamp(ch.stateT/ch._windupDur,0,1):clamp(ch.poseT/0.55,0,1);
         return p<0.55?BF.ohWindup0:BF.ohWindup1;}
+      case 'ohSwingMid':return BF.ohSwingMid;
       case 'ohSwing':return BF.ohSwing;
       case 'ohStuck':return BF.ohStuck;
       case 'ohPull':return BF.ohPull;
@@ -1000,11 +1003,11 @@ function setupScene(i){
   }else if(i===1){ // sweep -> jump
     player.x=350;player.dir=1;boss.x=720;boss.dir=-1;
     cam.tx=480;cam.ty=300;cam.ts=1;
-  }else if(i===2){ // guard success: boss already close, mid-swing feel
-    player.x=430;player.dir=1;boss.x=430+OVERHEAD_REACH-8;boss.dir=-1;
+  }else if(i===2){ // guard success: boss close; windup -> swing begins -> freeze with blade about to reach the player
+    player.x=430;player.dir=1;boss.x=430+OVERHEAD_REACH+2;boss.dir=-1;
     cam.tx=480;cam.ty=300;cam.ts=1.35;
-  }else if(i===3){ // guard break: guard again
-    player.x=430;player.dir=1;boss.x=430+OVERHEAD_REACH-8;boss.dir=-1;player.guard=30;
+  }else if(i===3){ // guard break: same staging as scene 2, guard again
+    player.x=430;player.dir=1;boss.x=430+OVERHEAD_REACH+2;boss.dir=-1;player.guard=30;
     cam.tx=480;cam.ty=300;cam.ts=1.35;updateHUD();
   }else if(i===4){ // counter
     player.x=430;player.dir=1;boss.x=760;boss.dir=-1;
@@ -1072,18 +1075,27 @@ function updateTut(dt){
     }
   }else if(scene===2||scene===3){
     if(phase==='enter'){
-      // boss already swinging down at close range; brief motion then freeze
-      boss.state='ohWindup';setPose(boss,'ohWindup');
-      if(phaseT>0.35){phase='wait';phaseT=0;boss.state='ohSwingHold';setPose(boss,'ohSwing');}
+      // brief standoff at close range, then the boss raises the sword high
+      setPose(boss,'idle');
+      if(phaseT>0.3){phase='windup';phaseT=0;boss.state='ohWindup';boss.stateT=0;boss._windupDur=0.55;setPose(boss,'ohWindup');SFX.windup();cam.ts=1.5;cam.tx=(player.x+boss.x)/2;}
+      updatePlayerCommon(dt);
+    }else if(phase==='windup'){
+      boss.stateT+=dt;boss.poseT+=dt;
+      if(phaseT>=0.55){phase='swingStart';phaseT=0;boss.state='ohSwingStart';setPose(boss,'ohSwingMid');boss._trailOn=true;SFX.swing();}
+      updatePlayerCommon(dt);
+    }else if(phase==='swingStart'){
+      // the swing has begun; freeze the instant the blade is about to reach the player
+      if(phaseT>=0.09){phase='wait';phaseT=0;boss.state='ohSwingHold';boss._trailOn=false;shake=Math.max(shake,2);}
       updatePlayerCommon(dt);
     }else if(phase==='wait'){
       if(buffered('guard')||act.guard){
         consume('guard');player.guardOn=true;setPose(player,'guard');
-        phase='swing';phaseT=0;boss.state='ohSwing';boss.stateT=0;boss.hitDone=false;setPose(boss,'ohSwing');boss._trailOn=true;SFX.swing();
+        phase='swing';phaseT=0;boss.state='ohSwing';boss.stateT=0;boss.hitDone=false;setPose(boss,'ohSwingMid');boss._trailOn=true;SFX.swing();
       }else if(pressed('step')||pressed('jump')||pressed('slash')||pressed('counter'))tutWrong();
       updatePlayerCommon(dt);
     }else if(phase==='swing'){
       player.guardOn=true;
+      if(phaseT>0.05&&boss.pose==='ohSwingMid')setPose(boss,'ohSwing');
       updateBossAttack(dt);updatePlayerCommon(dt);
       if(scene===2&&boss.state==='ohStuck'){tutSuccess();}
       // scene 3 success comes from punish sequence
