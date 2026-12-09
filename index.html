@@ -422,7 +422,8 @@
         x:300, y:FLOOR_Y - 46, w:30, h:46, vx:0, vy:0, face:1, onGround:true,
         hp:5, guard:100, guarding:false, brokenT:0,
         stepT:0, stepCD:0, stepDir:1, slashT:0, slashCD:0, swingHit:false,
-        counterT:0, counterCD:0, hurtT:0, stunT:0, coyote:0, jbuf:0, animT:0, dead:false
+        counterT:0, counterCD:0, hurtT:0, stunT:0, coyote:0, jbuf:0, animT:0, dead:false,
+        runPhase:0, squashT:0
       };
     }
     function newBoss(){
@@ -431,7 +432,8 @@
         state:'idle', t:1, dmg:0, flashT:0, serious:false,
         pose:{ weapon:-0.5, lean:0, crouch:0 }, poseT:{ weapon:-0.5, lean:0, crouch:0 },
         cdOver:0, cdSweep:0, lastAtk:'', hitDone:false,
-        dir:-1, vy:0, targetX:0, airPhase:'', atkCycle:0
+        dir:-1, vy:0, targetX:0, airPhase:'', atkCycle:0,
+        walkPhase:0, moving:false, squashT:0, _px:520
       };
     }
     player = newPlayer(); boss = newBoss();
@@ -510,21 +512,46 @@
         text:'振り下ろしが当たる直前まで引きつけてある。ここで<b>カウンター（U）</b>。成功すれば大ダメージに加えて、ブレイクで減ったガード耐久が戻るのも見えるはずだ。' }
     ];
     function setupScene(i){
-      tut.scene = i; tut.stage = 'wait'; tut.t = 0; tut.sub = 0; tut.wrongT = 0;
+      // 場面は「止まった絵」から始めない。ボスが歩いて間合いに入り、
+      // そぶりを見せてから止まる（enter → windup → wait → anim）。
+      tut.scene = i; tut.stage = 'enter'; tut.t = 0; tut.sub = 0; tut.wrongT = 0;
       particles = []; shockwaves = []; ghosts = [];
       player.x = 308; player.y = FLOOR_Y - player.h; player.vx = 0; player.vy = 0;
       player.face = 1; player.guarding = false; player.slashT = 0; player.counterT = 0; player.stepT = 0; player.brokenT = 0; player.stunT = 0;
-      boss.x = 512; boss.y = FLOOR_Y - boss.h; boss.face = -1; boss.state = 'tut'; boss.flashT = 0;
-      if (i === 0){ player.hp = 5; player.guard = 100; boss.pose.weapon = -2.35; boss.pose.lean = -0.14; boss.pose.crouch = 0.10; }
-      if (i === 1){ boss.pose.weapon = 2.0; boss.pose.lean = 0.06; boss.pose.crouch = 0.30; }
-      if (i === 2){ player.guard = 62; boss.pose.weapon = -1.15; boss.pose.lean = 0.10; boss.pose.crouch = 0.16; }
-      if (i === 3){ boss.pose.weapon = -1.15; boss.pose.lean = 0.10; boss.pose.crouch = 0.16; }
-      if (i === 4){ boss.pose.weapon = -0.55; boss.pose.lean = 0.22; boss.pose.crouch = 0.22; }
+      player.onGround = true; player.squashT = 0;
+      boss.x = 684; boss.y = FLOOR_Y - boss.h; boss.face = -1; boss.state = 'tut'; boss.flashT = 0;
+      boss.moving = true; boss._px = boss.x;
+      if (i === 0){ player.hp = 5; player.guard = 100; }
+      if (i === 2){ player.guard = 62; }
+      boss.pose.weapon = -0.5; boss.pose.lean = 0; boss.pose.crouch = 0.02;
       boss.poseT.weapon = boss.pose.weapon; boss.poseT.lean = boss.pose.lean; boss.poseT.crouch = boss.pose.crouch;
-      cam.ts = 1.5; cam.tx = 452; cam.ty = 336;
+      cam.ts = 1.0; cam.tx = 480; cam.ty = 330;
       var sc = SCENES[i];
       setObjective(sc.badge, '', sc.title, sc.text);
       updateHUD();
+    }
+    /* 予備動作のキーフレーム: [進行度, 武器角, 前傾, しゃがみ, (任意)イージング]
+       振り上げは「少し沈んでから高く上げる」、振り下ろし側は加速させる */
+    var WINDUP = [
+      { dur:0.95, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.18,-0.24,0.03,0.08],[1,-2.35,-0.14,0.10]] },
+      { dur:0.9,  sfx:'teleSweep', keys:[[0,-0.5,0,0.02],[0.25,-0.02,0.02,0.13],[1,2.0,0.06,0.30]] },
+      { dur:0.82, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.15,-0.28,0.02,0.05],[0.62,-2.35,-0.14,0.10],[1,-1.15,0.10,0.16,'in']] },
+      { dur:0.82, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.15,-0.28,0.02,0.05],[0.62,-2.35,-0.14,0.10],[1,-1.15,0.10,0.16,'in']] },
+      { dur:0.88, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.15,-0.28,0.02,0.05],[0.60,-2.35,-0.14,0.10],[1,-0.55,0.22,0.22,'in']] }
+    ];
+    function applyWindupKeys(keys, u){
+      for (var i = 0; i < keys.length - 1; i++){
+        var a = keys[i], c = keys[i + 1];
+        if (u <= c[0] || i === keys.length - 2){
+          var span = (c[0] - a[0]) || 1;
+          var lu = Math.max(0, Math.min(1, (u - a[0]) / span));
+          var e = (c[4] === 'in') ? lu * lu : lu * lu * (3 - 2 * lu);
+          boss.pose.weapon = a[1] + (c[1] - a[1]) * e;
+          boss.pose.lean   = a[2] + (c[2] - a[2]) * e;
+          boss.pose.crouch = a[3] + (c[3] - a[3]) * e;
+          return;
+        }
+      }
     }
     function tutWrong(){
       if (tut.wrongT <= 0){ tut.wrongT = 0.5; SFX.wrong(); }
@@ -543,6 +570,31 @@
       tut.t += dt;
       if (tut.wrongT > 0) tut.wrongT -= dt;
       var p = player, b = boss;
+
+      if (tut.stage === 'enter'){
+        // ボスが歩いて間合いに入る。プレイヤーは呼吸しながら待つ
+        var eu = Math.min(1, tut.t / 0.85);
+        var ee = 1 - Math.pow(1 - eu, 3);
+        b.x = 684 + (512 - 684) * ee;
+        b.moving = eu < 1;
+        if (eu >= 1){
+          tut.stage = 'windup'; tut.t = 0;
+          if (WINDUP[tut.scene].sfx === 'teleSweep') SFX.teleSweep(); else SFX.teleOver();
+        }
+        return;
+      }
+      if (tut.stage === 'windup'){
+        // 攻撃のそぶりを実際に動いて見せる。振り上げ切った瞬間に寄って止まる
+        var w = WINDUP[tut.scene];
+        var wu = Math.min(1, tut.t / w.dur);
+        applyWindupKeys(w.keys, wu);
+        cam.ts = 1.16; cam.tx = 466; cam.ty = 332;
+        if (wu >= 1){
+          tut.stage = 'wait'; tut.t = 0;
+          cam.ts = 1.5; cam.tx = 452; cam.ty = 336;
+        }
+        return;
+      }
 
       if (tut.stage === 'wait'){
         var k = anyPressed();
@@ -566,6 +618,14 @@
       }
 
       if (tut.stage === 'pause'){
+        if (tut.scene === 0){
+          // 斬られたあと、地面に刺さった武器を引き抜いて構え直す
+          var pu = Math.min(1, tut.t / 0.6);
+          var pe = 1 - Math.pow(1 - pu, 3);
+          b.pose.weapon = 0.62 + (-1.3 - 0.62) * pe;
+          b.pose.lean = 0.28 + (0 - 0.28) * pe;
+          b.pose.crouch = 0.38 + (0.04 - 0.38) * pe;
+        }
         if (tut.t > 1.5) nextScene();
         return;
       }
@@ -578,9 +638,9 @@
           ghosts.push({ x:p.x, y:p.y, face:p.face, t:0, life:0.22, boss:false });
         }
         p.x = Math.max(20, Math.min(VW - 60, p.x));
-        if (tut.t < 0.34){
-          var pr = tut.t / 0.34;
-          b.pose.weapon = -2.35 + (0.62 - (-2.35)) * pr * pr;
+        if (tut.t < 0.17){
+          var pr = tut.t / 0.17;
+          b.pose.weapon = -2.35 + (0.62 - (-2.35)) * pr * pr * pr;
           b.pose.lean = -0.14 + 0.42 * pr; b.pose.crouch = 0.10 + 0.28 * pr;
           if (tut.sub === 0 && pr > 0.85){ tut.sub = 1; SFX.stuck(); shake = Math.max(shake, reducedMotion ? 0 : 5); burst(bossCx() - 78, FLOOR_Y, '#9aa0b4', 12, 200); }
         } else if (tut.sub < 2){
@@ -592,9 +652,9 @@
         // ジャンプ物理
         p.vy += GRAV * dt; p.y += p.vy * dt;
         if (p.y + p.h >= FLOOR_Y){ p.y = FLOOR_Y - p.h; p.vy = 0; p.onGround = true; }
-        if (tut.t > 0.12 && tut.t < 0.5){
-          var pr2 = (tut.t - 0.12) / 0.38;
-          b.pose.weapon = 2.0 + (-0.55 - 2.0) * pr2;
+        if (tut.t > 0.10 && tut.t < 0.34){
+          var pr2 = (tut.t - 0.10) / 0.24;
+          b.pose.weapon = 2.0 + (-0.55 - 2.0) * pr2 * pr2;
           b.pose.lean = 0.06 + 0.16 * pr2;
           if (tut.sub === 0){ tut.sub = 1; SFX.sweep(); }
         }
@@ -602,9 +662,9 @@
       }
       else if (tut.scene === 2){
         p.guarding = act.guard || tut.t < 0.5;
-        if (tut.t < 0.3){
-          var pr3 = tut.t / 0.3;
-          b.pose.weapon = -1.15 + (0.62 - (-1.15)) * pr3 * pr3;
+        if (tut.t < 0.18){
+          var pr3 = tut.t / 0.18;
+          b.pose.weapon = -1.15 + (0.62 - (-1.15)) * pr3 * pr3 * pr3;
           b.pose.lean = 0.10 + 0.2 * pr3; b.pose.crouch = 0.16 + 0.2 * pr3;
           p.guard = tut.guardAnimFrom + (tut.guardAnimTo - tut.guardAnimFrom) * pr3;
           if (tut.sub === 0 && pr3 > 0.8){
@@ -620,9 +680,9 @@
       }
       else if (tut.scene === 3){
         p.guarding = act.guard && tut.sub === 0;
-        if (tut.sub === 0 && tut.t < 0.3){
-          var pr4 = tut.t / 0.3;
-          b.pose.weapon = -1.15 + (0.62 - (-1.15)) * pr4 * pr4;
+        if (tut.sub === 0 && tut.t < 0.18){
+          var pr4 = tut.t / 0.18;
+          b.pose.weapon = -1.15 + (0.62 - (-1.15)) * pr4 * pr4 * pr4;
           p.guard = 24 * (1 - pr4);
           if (pr4 > 0.8){
             tut.sub = 1; tut.t = 0; p.guard = 0; p.guarding = false; p.brokenT = 1.4;
@@ -633,13 +693,14 @@
           }
         } else if (tut.sub === 1){
           // 専用大技：大きく振りかぶり直して叩きつける（避けられない罰）
-          if (tut.t < 0.45){
-            var pr5 = tut.t / 0.45;
-            b.pose.weapon = 0.62 + (-2.5 - 0.62) * pr5;
-            b.pose.lean = 0.3 - 0.44 * pr5; b.pose.crouch = 0.36 - 0.24 * pr5;
-          } else if (tut.t < 0.62){
-            var pr6 = (tut.t - 0.45) / 0.17;
-            b.pose.weapon = -2.5 + (0.7 - (-2.5)) * pr6;
+          if (tut.t < 0.36){
+            var pr5 = tut.t / 0.36;
+            var pe5 = 1 - Math.pow(1 - pr5, 2);
+            b.pose.weapon = 0.62 + (-2.5 - 0.62) * pe5;
+            b.pose.lean = 0.3 - 0.44 * pe5; b.pose.crouch = 0.36 - 0.24 * pe5;
+          } else if (tut.t < 0.49){
+            var pr6 = (tut.t - 0.36) / 0.13;
+            b.pose.weapon = -2.5 + (0.7 - (-2.5)) * pr6 * pr6;
             b.pose.lean = -0.14 + 0.5 * pr6; b.pose.crouch = 0.12 + 0.3 * pr6;
           } else {
             tut.sub = 2; tut.t = 0;
@@ -680,6 +741,10 @@
     }
     // 場面1の後半：刺さった敵を斬る入力待ち
     function updateTutWaitSlash(dt){
+      // 武器が地面に刺さって抜けず、ボスが揺らしてもがいている
+      boss.pose.weapon = 0.62 + Math.sin(timeNow * 24) * 0.02;
+      boss.pose.lean = 0.28 + Math.sin(timeNow * 12) * 0.025;
+      boss.pose.crouch = 0.38 + Math.sin(timeNow * 12 + 1) * 0.015;
       if (pressed('slash')){
         player.slashT = 0.16; SFX.slash(); SFX.hit();
         boss.flashT = 0.2; hitstop = Math.max(hitstop, 0.07);
@@ -848,6 +913,7 @@
       if (p.jbuf > 0) p.jbuf -= dt;
       if (p.brokenT > 0) p.brokenT -= dt;
       if (p.stunT > 0) p.stunT -= dt;
+      if (p.squashT > 0) p.squashT -= dt;
 
       // ガード耐久：時間回復（土台）。ガード中・ブレイク直後は回復しない
       if (!p.guarding && p.brokenT <= 0 && p.guard < 100){
@@ -891,9 +957,10 @@
       var wasGround = p.onGround;
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.x = Math.max(6, Math.min(VW - 6 - p.w, p.x));
+      if (p.onGround) p.runPhase += Math.abs(p.vx) * dt * 0.052;
       if (p.y + p.h >= FLOOR_Y){
         p.y = FLOOR_Y - p.h;
-        if (!wasGround && p.vy > 520) burst(playerCx(), FLOOR_Y, '#8a90a8', 5, 120);
+        if (!wasGround && p.vy > 520){ burst(playerCx(), FLOOR_Y, '#8a90a8', 5, 120); p.squashT = 0.16; }
         p.vy = 0; p.onGround = true;
       } else {
         if (wasGround && p.stepT <= 0) p.coyote = 0.09;
@@ -1026,6 +1093,7 @@
             b.y += b.vy * dt;
             if (b.y + b.h >= FLOOR_Y){
               b.y = FLOOR_Y - b.h;
+              b.squashT = 0.22; // 着地の沈み込み
               b.state = 's_recover'; b.t = 0.42;
               shockwaves.push({ x:bossCx() - 14, dir:-1, t:0 });
               shockwaves.push({ x:bossCx() - 14, dir:1, t:0 });
@@ -1084,6 +1152,7 @@
     function telegraphColor(){
       var s = boss.state;
       if (mode === 'tut'){
+        if (tut.stage === 'enter') return null; // 歩いて入る間はまだ予告を出さない
         if (tut.scene === 0) return '#ffa94d';
         if (tut.scene === 1) return '#4dd8e6';
         return '#ffa94d';
@@ -1098,7 +1167,9 @@
       }
     }
     function updatePose(dt){
-      var k = Math.min(1, dt * 9);
+      // 振り下ろし・薙ぎの瞬間は補間を速くして鋭く振らせる
+      var swinging = (boss.state === 'stuck' || boss.state === 'sweeping');
+      var k = Math.min(1, dt * (swinging ? 20 : 9));
       if (!(boss.state === 's_spinning')){
         boss.pose.weapon += (boss.poseT.weapon - boss.pose.weapon) * k;
       }
@@ -1148,35 +1219,148 @@
       ctx.restore();
     }
 
-    function drawPlayerShape(x, y, face, alpha){
+    /* ============================================================
+       人型シルエット描画 ― 全員横向き(横スクロール視点)。
+       足元中心を原点・+xを正面とし、脚と腕は2関節IKで解く。
+       足裏は常に目標点へ着くので、しゃがみ・歩行・着地が破綻しない。
+       ============================================================ */
+    function limbJoint(x1, y1, x2, y2, L1, L2, bend){
+      var dx = x2 - x1, dy = y2 - y1;
+      var d = Math.sqrt(dx * dx + dy * dy) || 0.001;
+      var maxD = L1 + L2 - 0.01;
+      if (d > maxD){ var s = maxD / d; dx *= s; dy *= s; d = maxD; x2 = x1 + dx; y2 = y1 + dy; }
+      var c = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
+      c = Math.max(-1, Math.min(1, c));
+      var a = Math.atan2(dy, dx) + bend * Math.acos(c);
+      return { jx:x1 + Math.cos(a) * L1, jy:y1 + Math.sin(a) * L1, ex:x2, ey:y2 };
+    }
+    /* o: {x, groundY, h, face, body, rim, lw, alpha, crouch(px), lean,
+           feetF/feetB:[前後px, 浮きpx], handF/handB:肩からの相対px,
+           sword:{ang, len}, blade, swordTip, eye, squash, cloak} */
+    function drawHumanoid(o){
+      var legLen = o.h * 0.46, L1 = legLen * 0.54, L2 = legLen * 0.46;
+      var torsoLen = o.h * 0.30, headR = o.h * 0.115, armLen = o.h * 0.34;
+      var hipX = o.hipShift || 0, hipY = -(legLen - (o.crouch || 0));
+      var shX = hipX + Math.sin(o.lean) * torsoLen, shY = hipY - Math.cos(o.lean) * torsoLen;
+      var hdX = shX + Math.sin(o.lean) * (headR + 3) + headR * 0.14;
+      var hdY = shY - Math.cos(o.lean) * (headR + 3);
+      var legF = limbJoint(hipX, hipY, o.feetF[0], -o.feetF[1], L1, L2, 1);
+      var legB = limbJoint(hipX, hipY, o.feetB[0], -o.feetB[1], L1, L2, 1);
+      var armF = limbJoint(shX, shY, shX + o.handF[0], shY + o.handF[1], armLen * 0.52, armLen * 0.48, -1);
+      var armB = limbJoint(shX, shY, shX + o.handB[0], shY + o.handB[1], armLen * 0.52, armLen * 0.48, 1);
+      function pass(style, lwMul){
+        ctx.strokeStyle = style; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.lineWidth = o.lw * 0.8 * lwMul;
+        ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(armB.jx, armB.jy); ctx.lineTo(armB.ex, armB.ey); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(legB.jx, legB.jy); ctx.lineTo(legB.ex, legB.ey); ctx.stroke();
+        ctx.lineWidth = o.lw * lwMul;
+        ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(legF.jx, legF.jy); ctx.lineTo(legF.ex, legF.ey); ctx.stroke();
+        ctx.lineWidth = o.lw * 1.85 * lwMul;
+        ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
+        ctx.fillStyle = style;
+        ctx.beginPath(); ctx.arc(hdX, hdY, headR * (lwMul > 1 ? 1.14 : 1), 0, Math.PI * 2); ctx.fill();
+        // 鼻: 横向きの顔であることを示す小さな突起
+        ctx.beginPath();
+        ctx.moveTo(hdX + headR * 0.7, hdY - headR * 0.2);
+        ctx.lineTo(hdX + headR * 1.22, hdY + headR * 0.12);
+        ctx.lineTo(hdX + hdY * 0 + headR * 0.64, hdY + headR * 0.36);
+        ctx.closePath(); ctx.fill();
+        ctx.lineWidth = o.lw * lwMul; ctx.strokeStyle = style;
+        ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(armF.jx, armF.jy); ctx.lineTo(armF.ex, armF.ey); ctx.stroke();
+      }
       ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(x + 15, y);
-      ctx.scale(face, 1);
-      ctx.fillStyle = '#f4f1e8';
-      ctx.beginPath();
-      ctx.moveTo(-4, 12);
-      ctx.quadraticCurveTo(-14, 30, -13, 46);
-      ctx.lineTo(-6, 42); ctx.lineTo(-1, 46); ctx.lineTo(4, 42); ctx.lineTo(9, 46);
-      ctx.quadraticCurveTo(13, 28, 6, 12);
-      ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(1, 9, 10.5, 12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#f4f1e8'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-6, 1); ctx.quadraticCurveTo(-13, -6, -11, -13); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(8, 1); ctx.quadraticCurveTo(14, -5, 13, -12); ctx.stroke();
-      ctx.fillStyle = '#0b0c10';
-      ctx.beginPath(); ctx.ellipse(4.5, 10, 2.4, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(-3.5, 10, 1.7, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(o.x, o.groundY);
+      if (o.squash) ctx.scale(1 + o.squash * 0.55, 1 - o.squash);
+      ctx.scale(o.face, 1);
+      ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha);
+      if (o.rim) pass(o.rim, 1.22);
+      if (o.cloak){
+        var sw = o.cloakSway || 0;
+        ctx.fillStyle = o.body;
+        ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha) * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(shX - 2, shY + 3);
+        ctx.lineTo(hipX - 2, hipY + 2);
+        ctx.lineTo(hipX - o.cloak - 5, hipY + o.cloak * 0.55 + sw);
+        ctx.lineTo(shX - o.cloak * 0.72, shY + o.cloak * 0.45 + sw * 0.7);
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha);
+      }
+      pass(o.body, 1);
+      if (o.eye){
+        ctx.fillStyle = o.eye;
+        ctx.beginPath(); ctx.arc(hdX + headR * 0.36, hdY - headR * 0.1, Math.max(1.3, headR * 0.13), 0, Math.PI * 2); ctx.fill();
+      }
+      if (o.sword){
+        var hx = armF.ex, hy = armF.ey, sa = o.sword.ang, sl = o.sword.len;
+        var tx = hx + Math.cos(sa) * sl, ty = hy + Math.sin(sa) * sl;
+        ctx.strokeStyle = o.blade || '#cfd5e6'; ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(2.2, o.lw * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(hx - Math.cos(sa) * sl * 0.15, hy - Math.sin(sa) * sl * 0.15);
+        ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.lineWidth = Math.max(1.6, o.lw * 0.32);
+        var px = Math.cos(sa + Math.PI / 2), py = Math.sin(sa + Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(hx + px * sl * 0.085, hy + py * sl * 0.085);
+        ctx.lineTo(hx - px * sl * 0.085, hy - py * sl * 0.085); ctx.stroke();
+        if (o.swordTip){
+          ctx.fillStyle = o.swordTip;
+          ctx.beginPath(); ctx.arc(tx, ty, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
       ctx.restore();
     }
+
     function drawPlayer(){
       var p = player;
       if (p.dead) return;
-      ghosts.forEach(function(gh){ if (!gh.boss) drawPlayerShape(gh.x, gh.y, gh.face, 0.3 * (1 - gh.t / gh.life)); });
+      ghosts.forEach(function(gh){
+        if (!gh.boss) drawHumanoid({
+          x:gh.x + 15, groundY:gh.y + 46, h:46, face:gh.face, body:'#f4f1e8',
+          alpha:0.26 * (1 - gh.t / gh.life), lw:4.6, crouch:2, lean:0.32,
+          feetF:[14, 2], feetB:[-12, 4], handF:[2, 10], handB:[-6, 10],
+          sword:{ ang:2.0, len:25 }, blade:'#dfe3ee'
+        });
+      });
       drawShadow(playerCx(), FLOOR_Y + 13, Math.max(8, 20 - Math.max(0, (FLOOR_Y - (p.y + p.h)) * 0.04)), null);
-      var blink = (p.hurtT > 0 && p.stepT <= 0) ? (Math.floor(p.animT * 16) % 2 === 0 ? 0.35 : 0.9) : 1;
+      var blink = (p.hurtT > 0 && p.stepT <= 0) ? (Math.floor(timeNow * 16) % 2 === 0 ? 0.35 : 0.9) : 1;
       if (p.brokenT > 0) blink = 0.75;
-      drawPlayerShape(p.x, p.y, p.face, blink);
+      // --- 姿勢: 状態から体の動きを作る ---
+      var air = !p.onGround;
+      var crouch = 0, lean = 0.05, feetF = [7, 0], feetB = [-7, 0];
+      var handF = [8, 9], handB = [-6, 10], sang = 0.65;
+      var breath = Math.sin(timeNow * 2.3) * 0.8;
+      if (air){
+        feetF = [9, 11]; feetB = [-3, 15]; lean = 0.12; handF = [10, 4]; sang = 0.3; crouch = 1;
+      } else if (p.stepT > 0){
+        lean = 0.34; feetF = [15, 2]; feetB = [-13, 5]; handF = [1, 10]; sang = 2.0;
+      } else if (Math.abs(p.vx) > 40){
+        var sw = Math.sin(p.runPhase);
+        feetF = [sw * 13, Math.max(0, Math.sin(p.runPhase)) * 4];
+        feetB = [-sw * 13, Math.max(0, -Math.sin(p.runPhase)) * 4];
+        lean = 0.15; handF = [6 + sw * 2, 9];
+      } else {
+        crouch = -breath; // 待機の呼吸: 腰がわずかに上下する
+        handF = [8, 9 + breath * 0.4];
+      }
+      if (p.guarding){ crouch = 4.5; lean = 0.16; feetF = [10, 0]; feetB = [-10, 0]; handF = [11, 0]; sang = -1.5; }
+      if (p.counterT > 0){ handF = [13, -2]; sang = -0.15; lean = 0.22; }
+      if (p.slashT > 0){
+        var spr = 1 - p.slashT / 0.16;
+        sang = -1.75 + spr * 2.7; handF = [11, -3 + spr * 5]; lean = 0.1 + spr * 0.18;
+      }
+      if (p.hurtT > 0.55) lean = -0.3;
+      if (p.brokenT > 0){ crouch = 6; lean = -0.12; }
+      var squash = p.squashT > 0 ? Math.sin((p.squashT / 0.16) * Math.PI) * 0.16 : 0;
+      if (air && p.vy < -260) squash = -0.07; // 跳躍の伸び
+      drawHumanoid({
+        x:playerCx(), groundY:p.y + p.h, h:46, face:p.face, body:'#f4f1e8',
+        alpha:blink, lw:4.6, crouch:crouch, lean:lean, feetF:feetF, feetB:feetB,
+        handF:handF, handB:handB, sword:{ ang:sang, len:25 }, blade:'#dfe3ee',
+        eye:'#0b0c10', squash:squash, cloak:7, cloakSway:Math.sin(timeNow * 2.3 + 1) * 1.5
+      });
+      // --- 斬撃の弧・ガードの弧・カウンターの輪 ---
       ctx.save();
       ctx.translate(playerCx(), p.y + 22);
       ctx.scale(p.face, 1);
@@ -1188,23 +1372,17 @@
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.arc(16, 0, 44, -1.9 + pr * 1.5, -0.5 + pr * 1.7); ctx.stroke();
         ctx.restore();
-        ctx.beginPath(); ctx.moveTo(6, 4); ctx.lineTo(38, -14 + pr * 22); ctx.stroke();
       } else if (p.guarding){
-        ctx.beginPath(); ctx.moveTo(5, 6); ctx.lineTo(24, 16); ctx.stroke();
-        // ガードの構え：前面の弧
         ctx.save();
         ctx.strokeStyle = p.guard < 34 ? '#ff6b6b' : '#4dd8e6'; ctx.lineWidth = 4;
         ctx.globalAlpha = 0.9;
         ctx.beginPath(); ctx.arc(20, 0, 26, -1.15, 1.15); ctx.stroke();
         ctx.restore();
       } else if (p.counterT > 0){
-        ctx.beginPath(); ctx.moveTo(4, 2); ctx.lineTo(30, -8); ctx.stroke();
         ctx.save();
         ctx.strokeStyle = '#4dd8e6'; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
         ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
-      } else {
-        ctx.beginPath(); ctx.moveTo(5, 6); ctx.lineTo(24, 16); ctx.stroke();
       }
       ctx.restore();
       if (p.brokenT > 0){
@@ -1218,96 +1396,75 @@
       }
     }
 
-    function drawBossShape(t){
+    function drawBossFigure(t){
       var b = boss;
-      var w = b.w, h = b.h;
-      var crouchPx = b.pose.crouch * 34;
-      var top = b.y + crouchPx;
-      var hh = h - crouchPx;
-      var cx = b.x + w / 2;
-      var tele = telegraphColor();
       var flash = b.flashT > 0;
-      ctx.save();
+      var tele = telegraphColor();
+      var cx = bossCx(), groundY = b.y + b.h;
       if (tele){
         var pulse = 0.5 + Math.sin(t * 14) * 0.18;
-        var grd = ctx.createRadialGradient(cx, top + hh * 0.45, 10, cx, top + hh * 0.45, 165);
+        var grd = ctx.createRadialGradient(cx, groundY - 82, 10, cx, groundY - 82, 175);
         grd.addColorStop(0, tele + '44'); grd.addColorStop(1, tele + '00');
+        ctx.save();
         ctx.globalAlpha = pulse + 0.3;
         ctx.fillStyle = grd;
-        ctx.fillRect(cx - 175, top - 40, 350, hh + 100);
-        ctx.globalAlpha = 1;
+        ctx.fillRect(cx - 185, groundY - 250, 370, 330);
+        ctx.restore();
       }
       if (b.serious){
         ctx.save();
         ctx.strokeStyle = 'rgba(255,93,143,0.5)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(cx, top + hh * 0.52, w * 0.78, hh * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, groundY - 84, b.w * 0.78, 92, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      ctx.translate(cx, top + hh);
-      ctx.rotate(b.pose.lean * 0.35);
-      ctx.translate(-cx, -(top + hh));
-      // マント（大きなシルエット）
-      ctx.fillStyle = flash ? '#ffffff' : (b.serious ? '#191021' : '#14161f');
-      ctx.strokeStyle = flash ? '#ffffff' : 'rgba(210,216,240,0.22)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cx, top + 22);
-      ctx.bezierCurveTo(b.x + w - 8, top + 42, b.x + w - 2, top + hh * 0.72, b.x + w + 4, top + hh);
-      ctx.lineTo(b.x + w - 22, top + hh - 12); ctx.lineTo(b.x + w - 40, top + hh);
-      ctx.lineTo(b.x + w - 62, top + hh - 10); ctx.lineTo(b.x + w - 84, top + hh);
-      ctx.lineTo(b.x + 26, top + hh - 11); ctx.lineTo(b.x + 8, top + hh);
-      ctx.bezierCurveTo(b.x + 2, top + hh * 0.7, b.x + 8, top + 42, cx, top + 22);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // 胸のコア
+      // 呼吸で腰が上下し、構えがわずかに揺れる
+      var crouchPx = b.pose.crouch * 46 + Math.sin(timeNow * 1.7) * 1.1;
+      var lean = b.pose.lean * 0.85 + Math.sin(timeNow * 1.7) * 0.008;
+      var feetF = [30, 0], feetB = [-34, 0];
+      if (b.moving){
+        var bsw = Math.sin(b.walkPhase);
+        feetF = [30 + bsw * 15, Math.max(0, Math.sin(b.walkPhase)) * 6];
+        feetB = [-34 - bsw * 15, Math.max(0, -Math.sin(b.walkPhase)) * 6];
+      }
+      if (b.state === 'slam_air'){ feetF = [16, 30]; feetB = [-14, 38]; }
+      if (b.state === 'stagger' || b.state === 's_stagger'){ feetF = [22, 0]; feetB = [-42, 0]; }
+      // 地面に刺さった武器は小刻みに震える
+      var wang = b.pose.weapon + (b.state === 'stuck' ? Math.sin(t * 34) * 0.012 : 0);
+      var armLen = 164 * 0.34;
+      var handF = [Math.cos(wang) * armLen * 0.94, Math.sin(wang) * armLen * 0.94];
+      var swayB = 2.55 + Math.sin(timeNow * 1.7) * 0.05;
+      var handB = [Math.cos(swayB) * armLen * 0.68, Math.sin(swayB) * armLen * 0.68];
+      var squash = b.squashT > 0 ? Math.sin((b.squashT / 0.22) * Math.PI) * 0.13 : 0;
+      var tipOn = tele && (b.state === 'wind_over' || b.state === 's_wind_drop' ||
+        (mode === 'tut' && (tut.stage === 'windup' || tut.stage === 'wait')));
+      drawHumanoid({
+        x:cx, groundY:groundY, h:164, face:b.face,
+        body: flash ? '#ffffff' : (b.serious ? '#1b0f24' : '#151824'),
+        rim: flash ? '#ffffff' : 'rgba(206,214,240,0.30)',
+        lw:9.5, crouch:crouchPx, lean:lean, feetF:feetF, feetB:feetB,
+        handF:handF, handB:handB,
+        sword:{ ang:wang, len:104 }, blade: flash ? '#ffffff' : '#cfd5e6',
+        swordTip: tipOn ? tele : null,
+        eye: flash ? '#ffffff' : (tele || '#8a90a8'),
+        squash:squash, cloak:26,
+        cloakSway:Math.sin(timeNow * 1.9) * 3 + (b.moving ? Math.sin(b.walkPhase) * 3 : 0)
+      });
       if (!flash){
-        ctx.fillStyle = b.serious ? 'rgba(255,93,143,0.85)' : 'rgba(160,175,220,0.5)';
-        ctx.beginPath(); ctx.arc(cx, top + hh * 0.46, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.fillStyle = b.serious ? 'rgba(255,93,143,0.9)' : 'rgba(160,175,220,0.55)';
+        ctx.beginPath(); ctx.arc(cx + b.face * 9, groundY - 100 + crouchPx, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
-      // 仮面と角
-      var headY = top + 26;
-      ctx.fillStyle = flash ? '#ffffff' : '#eceadf';
-      ctx.beginPath(); ctx.ellipse(cx, headY, 21, 27, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = flash ? '#ffffff' : '#eceadf'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx - 13, headY - 18); ctx.quadraticCurveTo(cx - 34, headY - 38, cx - 30, headY - 58); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 13, headY - 18); ctx.quadraticCurveTo(cx + 34, headY - 38, cx + 30, headY - 58); ctx.stroke();
-      ctx.fillStyle = '#07080c';
-      ctx.beginPath(); ctx.ellipse(cx - 8, headY + 2, 3.4, 5.4, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(cx + 8, headY + 2, 3.4, 5.4, 0, 0, Math.PI * 2); ctx.fill();
-      if (!flash && tele){
-        ctx.fillStyle = tele;
-        ctx.beginPath(); ctx.arc(cx - 8, headY + 2, 1.9, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(cx + 8, headY + 2, 1.9, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-      // 武器：肩を支点に pose.weapon（ラジアン）で回す。形で予備動作を読む
-      var handX = cx + b.face * 26, handY = top + hh * 0.42;
-      var ang = b.pose.weapon;
-      // 角度の向きを facing に合わせる（weapon は「前方=0、下=正」で定義し直す）
-      var a2 = b.face > 0 ? ang : Math.PI - ang;
-      var len = 128;
-      var tipX = handX + Math.cos(a2) * len, tipY = handY + Math.sin(a2) * len;
-      ctx.save();
-      ctx.strokeStyle = flash ? '#ffffff' : '#cfd5e6'; ctx.lineCap = 'round';
-      ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(tipX, tipY); ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(handX + Math.cos(a2) * 26, handY + Math.sin(a2) * 26 - 8); ctx.stroke();
-      if (tele && (b.state === 'wind_over' || (mode === 'tut' && tut.stage === 'wait'))){
-        ctx.fillStyle = tele;
-        ctx.beginPath(); ctx.arc(tipX, tipY, 5, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-      return { cx:cx, top:top, hh:hh };
     }
     function drawBoss(t){
       var b = boss;
       ghosts.forEach(function(gh){
-        if (gh.boss){
-          ctx.save(); ctx.globalAlpha = 0.2 * (1 - gh.t / gh.life);
-          ctx.fillStyle = '#ff5d8f';
-          ctx.fillRect(gh.x + 8, gh.y + 16, b.w - 16, b.h - 16);
-          ctx.restore();
-        }
+        if (gh.boss) drawHumanoid({
+          x:gh.x + 56, groundY:gh.y + 164, h:164, face:gh.face, body:'#ff5d8f',
+          alpha:0.2 * (1 - gh.t / gh.life), lw:9.5, crouch:8, lean:0.2,
+          feetF:[30, 0], feetB:[-34, 0], handF:[30, 20], handB:[-24, 34],
+          sword:{ ang:0.2, len:104 }, blade:'#ff5d8f'
+        });
       });
       if (b.state === 'slam_air'){
         var pulse = 30 + Math.sin(t * 18) * 5;
@@ -1328,7 +1485,7 @@
         else ctx.fillRect(0, y0, b.x + 6, 58);
         ctx.restore();
       }
-      if (b.state === 'wind_sweep' || (mode === 'tut' && tut.scene === 1)){
+      if (b.state === 'wind_sweep' || (mode === 'tut' && tut.scene === 1 && (tut.stage === 'windup' || tut.stage === 'wait'))){
         // 地面すれすれの薙ぎ予告ライン
         ctx.save();
         ctx.globalAlpha = 0.28 + Math.sin(t * 14) * 0.1;
@@ -1336,7 +1493,7 @@
         ctx.fillRect(Math.min(bossCx(), playerCx()) - 40, FLOOR_Y - 40, Math.abs(playerCx() - bossCx()) + 190, 34);
         ctx.restore();
       }
-      drawBossShape(t);
+      drawBossFigure(t);
       if (b.state === 'stagger' || b.state === 's_stagger'){
         ctx.save();
         ctx.fillStyle = '#ffe066';
@@ -1517,6 +1674,12 @@
       if (mode === 'tut' && tut.stage === 'wait'){
         boss.pose.weapon += Math.sin(now * 1.6) * 0.0006;
       }
+      // ボスの移動量から歩行位相と着地の沈み込みを進める
+      var bdx = boss.x - (boss._px == null ? boss.x : boss._px);
+      boss.walkPhase += Math.abs(bdx) * 0.085;
+      boss.moving = Math.abs(bdx) > 0.02;
+      boss._px = boss.x;
+      if (boss.squashT > 0) boss.squashT -= dt;
       render(now);
       for (var k in act) prevAct[k] = act[k];
     }
