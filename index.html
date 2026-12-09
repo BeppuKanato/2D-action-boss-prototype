@@ -171,130 +171,529 @@ function easeOut(t){return 1-Math.pow(1-t,3);}
 function easeIn(t){return t*t*t;}
 function smooth(t){return t*t*(3-2*t);}
 
-// ================= poses =================
-// pose params: cr=crouch, ln=lean(forward+), sa=sword-arm angle(rad, 0=forward, -up), sw=sword angle rel. arm,
-// fa=front-arm angle, ff=front foot offset x, bf=back foot offset x, fk=front knee bend, bk=back knee bend, ht=head tilt
-function P(cr,ln,sa,sw,fa,ff,bf,fk,bk,ht){return{cr:cr,ln:ln,sa:sa,sw:sw,fa:fa,ff:ff,bf:bf,fk:fk,bk:bk,ht:ht||0};}
-var POSES={
-  idle:      P(0.08,0.05, 0.55,0.25, 0.75, 12,-12, 0.25,0.2, 0),
-  walkA:     P(0.1,0.12, 0.6,0.3, 0.9, 20,-18, 0.35,0.15, 0),
-  walkB:     P(0.12,0.12, 0.5,0.2, 0.6, -16,18, 0.15,0.35, 0),
-  step:      P(0.3,0.35, 0.9,0.5, 1.1, 26,-24, 0.5,0.1, 0),
-  jump:      P(0.05,-0.05, 0.2,0.1, -0.4, 14,-10, 0.7,0.6, 0),
-  fall:      P(0.1,0.1, 0.4,0.2, 0.2, 16,-14, 0.4,0.3, 0),
-  slash:     P(0.22,0.4, -0.5,-1.5, 1.0, 24,-20, 0.55,0.1, 0.1),
-  guard:     P(0.25,0.15, -0.35,-1.2, 0.4, 16,-16, 0.4,0.25, 0),
-  counter:   P(0.2,0.1, -0.9,-0.9, 0.5, 14,-14, 0.4,0.25, 0),
-  parryHit:  P(0.18,0.38, -0.95,-0.35, 0.55, 20,-18, 0.5,0.2, 0.08),
-  parrySlashStart:P(0.28,-0.05, -2.15,-0.35, 0.9, 8,-24, 0.35,0.35, -0.08),
-  parrySlash:P(0.3,0.62, 0.55,0.65, 1.15, 32,-28, 0.65,0.08, 0.22),
-  hurt:      P(0.2,-0.35, 1.1,0.6, 1.2, -8,-18, 0.3,0.3, -0.2),
-  down:      P(0.85,-0.2, 1.3,0.8, 1.4, 8,-10, 0.9,0.9, -0.4),
-  ohWindup:  P(0.28,-0.18, -2.35,-0.5, 0.9, -14,16, 0.2,0.5, -0.15),
-  ohSwing:   P(0.42,0.55, 0.85,0.55, 1.2, 30,-26, 0.6,0.08, 0.2),
-  ohStuck:   P(0.45,0.5, 1.0,0.75, 1.0, 28,-24, 0.6,0.1, 0.25),
-  ohPull:    P(0.3,-0.3, 0.7,0.6, 0.7, 24,-28, 0.5,0.35, -0.1),
-  swWindup:  P(0.55,0.2, 1.5,0.9, 0.5, 18,-20, 0.7,0.3, 0.1),
-  swSwing:   P(0.5,0.45, 0.15,0.05, 1.1, 26,-22, 0.6,0.15, 0.15),
-  stagger:   P(0.3,-0.4, -1.8,-0.6, 1.3, -16,-20, 0.35,0.35, -0.25),
-  parryStagger:P(0.38,-0.75, -1.9,-0.5, 1.45, -22,-34, 0.45,0.5, -0.45),
-  dash:      P(0.35,0.6, 0.1,0.0, 1.2, 28,-26, 0.6,0.1, 0.15),
-  leap:      P(0.1,-0.1, -2.2,-0.4, 0.4, 12,-12, 0.6,0.5, -0.1),
-  spin:      P(0.3,0.2, 0.0,0.0, 0.8, 20,-20, 0.5,0.3, 0),
-  seriousIdle:P(0.18,0.2, 0.35,0.15, 0.7, 14,-14, 0.3,0.25, 0.05)
-};
-function lerpPose(a,b,t){var o={};for(var k in a)o[k]=lerp(a[k],b[k],t);return o;}
-function poseOf(ch){
-  var cur=POSES[ch.pose]||POSES.idle;
-  var prev=POSES[ch.prevPose||ch.pose]||cur;
-  var t=clamp(ch.poseT/0.14,0,1);
-  var p=lerpPose(prev,cur,smooth(t));
-  // breathing / idle life
-  var br=Math.sin(time*2.1+(ch===boss?1.3:0))*0.02;
-  p.cr+=br;
-  if(ch.state==='walk'||ch.state==='enter'||ch.state==='approach'){
-    var w=Math.sin(ch.walkPh)*0.5+0.5;
-    var wp=lerpPose(POSES.walkA,POSES.walkB,w);
-    wp.sa=p.sa;wp.sw=p.sw;wp.fa=p.fa;
-    return wp;
-  }
-  return p;
+// ================= pixel sprites =================
+// Characters are pixel-art sprites defined as data (pixel maps + palette),
+// pre-rendered to offscreen canvases and drawn scaled x2.5 with smoothing off.
+// Sprites face right; dir=-1 flips horizontally. Anchor (ax,ay) = body center x / feet row.
+var SPR_S=2.5;
+var PAL_P={o:'#26222e',h:'#3f6b63',H:'#2c4f49',s:'#eec9a0',e:'#26222e',c:'#4a6b8a',C:'#33475e',t:'#d8cdb4',b:'#7a5230',p:'#5a4a3a',k:'#3a2e22',r:'#b84a4a',w:'#eef2ff',W:'#b9c4de',g:'#c9a227'};
+var PAL_B={o:'#1d1a26',A:'#4a5878',L:'#7d8fbc',D:'#2e3852',F:'#171423',E:'#ffd166',P:'#b84a4a',C:'#5e2f3a',B:'#c9a227',T:'#39415c',k:'#232838',w:'#f5f7ff',W:'#aebadd',g:'#c9a227',s:'#d9b48c'};
+var PAL_BS={o:'#1d1a26',A:'#5e3a4a',L:'#96607a',D:'#38222e',F:'#171423',E:'#ff5d5d',P:'#ff7a5c',C:'#3a1f2e',B:'#c9a227',T:'#4a2c3a',k:'#2a1c26',w:'#ffe9ec',W:'#d8a7b8',g:'#c9a227',s:'#d9b48c'};
+
+function mkGrid(w,h){var g=[];for(var y=0;y<h;y++){var r=[];for(var x=0;x<w;x++)r.push('.');g.push(r);}return{w:w,h:h,c:g};}
+function gpx(g,x,y,c){x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<g.w&&y<g.h)g.c[y][x]=c;}
+function grect(g,x,y,w,h,c){for(var j=0;j<h;j++)for(var i=0;i<w;i++)gpx(g,x+i,y+j,c);}
+function gline(g,x0,y0,x1,y1,c,thick){
+  var dx=x1-x0,dy=y1-y0,n=Math.max(Math.abs(dx),Math.abs(dy),1);
+  for(var i=0;i<=n;i++){var x=x0+dx*i/n,y=y0+dy*i/n;gpx(g,x,y,c);if(thick>=2){gpx(g,x,y+1,c);}if(thick>=3){gpx(g,x+1,y,c);gpx(g,x,y-1,c);}}
 }
+function stamp(g,rows,x0,y0){for(var y=0;y<rows.length;y++){var r=rows[y];for(var x=0;x<r.length;x++){var ch=r[x];if(ch!=='.')gpx(g,x0+x,y0+y,ch);}}}
+function outlineGrid(g,oc){
+  var add=[];
+  for(var y=0;y<g.h;y++)for(var x=0;x<g.w;x++){
+    if(g.c[y][x]!=='.')continue;
+    var nb=[[1,0],[-1,0],[0,1],[0,-1]],hit=false;
+    for(var i=0;i<4;i++){var nx=x+nb[i][0],ny=y+nb[i][1];if(nx>=0&&ny>=0&&nx<g.w&&ny<g.h&&g.c[ny][nx]!=='.'&&g.c[ny][nx]!==oc){hit=true;break;}}
+    if(hit)add.push([x,y]);
+  }
+  add.forEach(function(p){g.c[p[1]][p[0]]=oc;});
+}
+function gridCanvas(g,pal){
+  var cv=document.createElement('canvas');cv.width=g.w;cv.height=g.h;
+  var c=cv.getContext('2d');
+  for(var y=0;y<g.h;y++)for(var x=0;x<g.w;x++){var ch=g.c[y][x];if(ch!=='.'&&pal[ch]){c.fillStyle=pal[ch];c.fillRect(x,y,1,1);}}
+  return cv;
+}
+function stampSword(g,hx,hy,tx,ty,pal,big){
+  var dx=tx-hx,dy=ty-hy,len=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/len,uy=dy/len;
+  // grip behind hand
+  gline(g,hx-ux*2,hy-uy*2,hx,hy,'b',2);
+  // guard (perpendicular)
+  gline(g,hx-uy*2,hy+ux*2,hx+uy*2,hy-ux*2,'g',1);
+  // blade: main + shade offset, tapered tip
+  var ex=hx+ux*(len-2),ey=hy+uy*(len-2);
+  gline(g,hx,hy,ex,ey,'w',big?2:2);
+  gline(g,hx-uy,hy+ux,ex-uy,ey+ux,'W',1);
+  gline(g,ex,ey,tx,ty,'w',1);
+}
+function stampArm(g,sx,sy,hx,hy,col){
+  var mx=(sx+hx)/2,my=(sy+hy)/2+1.5;
+  gline(g,sx,sy,mx,my,col,3);
+  gline(g,mx,my,hx,hy,col,3);
+  gpx(g,hx,hy,'s');gpx(g,hx,hy+1,'s');
+}
+
+// ---- player body art (facing right) ----
+var P_UPPER=[
+".....oooo.......",
+"....ohhhho......",
+"...ohhhhho......",
+"...ohsssso......",
+"...ohseso.......",
+"....ohsso.......",
+".....ooo........",
+"..occccccco.....",
+".occcccccccco...",
+"occtttttttcco...",
+"occtttttttcco...",
+".occtttttcco....",
+".occtbbbtcco....",
+"..octttttto.....",
+"..opppppppo....."
+];
+var P_LEGS={
+stand:[
+"..ppp...ppp.....",
+"..ppp...ppp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+".kkk.....kkk....",
+"kkkk.....kkkk..."],
+w0:[
+"..ppp...ppp.....",
+"..ppp....ppp....",
+".ppp......ppp...",
+".pp........pp...",
+"pp..........pp..",
+"pp...........pp.",
+"pp............pp",
+"pp..............",
+"pp..............",
+"pp..............",
+"pp..............",
+"pp..............",
+"kkk.............",
+"kkkk............"],
+w1:[
+"....ppppp.......",
+"....ppppp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"....pp.pp.......",
+"...kkk.kkk......",
+"...kkkkkkkk....."],
+w2:[
+"..ppp...ppp.....",
+"..ppp...ppp.....",
+"...ppp.ppp......",
+"....ppppp.......",
+".....ppp........",
+"....ppp.........",
+"...pp.pp........",
+"..pp...pp.......",
+"..pp....pp......",
+".pp......pp.....",
+".pp.......pp....",
+"pp.........pp...",
+"kkk.........kkk.",
+"kkkk........kkkk"],
+lunge:[
+"..ppp...ppp.....",
+"..ppp....ppp....",
+".ppp......ppp...",
+".pp.........ppp.",
+"pp............pp",
+"pp..............",
+"pp..............",
+"pp..............",
+"pp..............",
+"pp..............",
+"pp..............",
+"pp..............",
+"kkk.............",
+"kkkk............"],
+crouch:[
+"..pppppppp......",
+".pppppppppp.....",
+".pp..pp..pp.....",
+"pp...pp...pp....",
+"pp...pp...pp....",
+"pp........pp....",
+"pp........pp....",
+"pp........pp....",
+"pp........pp....",
+"kkk......kkk....",
+"kkkk.....kkkk..."],
+airUp:[
+"..ppp...ppp.....",
+"..ppp...ppp.....",
+".pppp....pp.....",
+"ppppp.....pp....",
+"pp.........pp...",
+"pp..........pp..",
+"kkk..........pp.",
+"kkkk..........kk",
+"................",
+"................",
+"................",
+"................",
+"................",
+"................"],
+airDown:[
+"..ppp...ppp.....",
+"..ppp...ppp.....",
+"..pp.....pp.....",
+"..pp.....pp.....",
+"..pp......pp....",
+"..pp.......pp...",
+"..pp........pp..",
+"..pp.........pp.",
+"..pp..........pp",
+"..kk...........k",
+".kkk..........kk",
+".kkkk.........kk",
+"................",
+"................"],
+stagger:[
+"..ppp...ppp.....",
+"..ppp...ppp.....",
+"..pp.....pp.....",
+".pp.......pp....",
+".pp........pp...",
+"pp..........pp..",
+"pp...........pp.",
+"pp............pp",
+"pp..............",
+"pp..............",
+"pp..............",
+"pp..............",
+"kkk.............",
+"kkkk............"]
+};
+var P_DOWN=[
+"....oooo...............................................",
+"...ohhhho.ccccccccccc..................................",
+"..ohssso.cctttttttcc.....pppppppppppppp...............",
+"..ohsso..cctttttttcc....pppppppppppppppppp............",
+"...ooo...cctttttttcc...ppppppppppppppppppp....kkkk....",
+"..........cccccccccc....pppppppppppppppppp...kkkkk...."
+];
+
+// ---- boss body art (facing right) ----
+var B_UPPER=[
+"......oooooo............",
+".....oPPPPPPPo..........",
+"....oPPPPPPPPPo.........",
+"....oAAAAAAAAAo.........",
+"....oAAFFFFAAo..........",
+"....oAFFEFFFAo..........",
+".....oAAAAAo............",
+"..ooAAAAAAAAAAoo........",
+".oAAAAAAAAAAAAAAo.......",
+"oCAAALLLLLLLLAAAo.......",
+"oCCALLLLLLLLLLAAo.......",
+".CCALLLLLLLLAAo.........",
+".CCAAAAAAAAAAo..........",
+".CCAAABBBBAAAo..........",
+"..CCAAAAAAAAo...........",
+"...CCTTTTTTTo...........",
+"...CCTTTTTTTo...........",
+"....TTTTTTTTo..........."
+];
+var B_LEGS={
+stand:[
+"...TTT.....TTT..........",
+"...TTT.....TTT..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"...AAA.....AAA..........",
+"..kkkk.....kkkk.........",
+".kkkkk.....kkkkk........"],
+w0:[
+"...TTT.....TTT..........",
+"...TTT......TTT.........",
+"..TTT........TTT........",
+"..AAA.........AAA.......",
+".AAA...........AAA......",
+"AAA.............AAA.....",
+"AAA...............AAA...",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"kkkk....................",
+"kkkkk..................."],
+w1:[
+".....TTTTTT.............",
+".....TTTTTT.............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+".....AAA.AAA............",
+"....kkkkkkkk............",
+"....kkkkkkkkk..........."],
+w2:[
+"...TTT.....TTT..........",
+"...TTT.....TTT..........",
+"....TTT...TTT...........",
+".....AAAAA..............",
+"......AAA...............",
+".....AAA................",
+"....AAA.AAA.............",
+"...AAA...AAA............",
+"...AAA....AAA...........",
+"..AAA......AAA..........",
+"..AAA.......AAA.........",
+".AAA.........AAA........",
+".AAA..........AAA.......",
+"AAA............AAA......",
+"kkkk............kkkk....",
+"kkkkk...........kkkkk...."],
+lunge:[
+"...TTT.....TTT..........",
+"...TTT......TTT.........",
+"..TTT.........TTT.......",
+"..AAA...........TTT.....",
+".AAA..............AAA...",
+"AAA.................AAA.",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"kkkk....................",
+"kkkkk..................."],
+crouch:[
+"...TTTTTTTTTT...........",
+"..TTTTTTTTTTTT..........",
+"..AAA..AAA..AAA.........",
+".AAA...AAA...AAA........",
+".AAA...AAA...AAA........",
+"AAA..........AAA........",
+"AAA..........AAA........",
+"AAA..........AAA........",
+"AAA..........AAA........",
+"AAA..........AAA........",
+"AAA..........AAA........",
+"AAA..........AAA........",
+"AAA..........AAA........",
+"kkkk........kkkk........",
+"kkkkk.......kkkkk......."],
+air:[
+"...TTT.....TTT..........",
+"...TTT.....TTT..........",
+"..AAAA....AAA...........",
+".AAAAA.....AAA..........",
+"AAA.........AAA.........",
+"AAA..........AAA........",
+"kkkk..........AAA.......",
+"kkkkk..........kkkk.....",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................",
+"........................"],
+stagger:[
+"...TTT.....TTT..........",
+"...TTT.....TTT..........",
+"...AAA.....AAA..........",
+"..AAA.......AAA.........",
+"..AAA........AAA........",
+".AAA..........AAA.......",
+".AAA...........AAA......",
+"AAA.............AAA.....",
+"AAA...............AAA...",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"AAA.....................",
+"kkkk....................",
+"kkkkk..................."]
+};
+
+function buildPlayerFrame(cfg){
+  var W=36,H=30,ax=15,ay=29;
+  var g=mkGrid(W,H);
+  if(cfg.down){
+    stamp(g,P_DOWN,2,ay-5);grect(g,8,ay-3,4,2,'c');grect(g,8,ay-4,3,1,'h');
+    stampSword(g,26,ay-1,33,ay-1,PAL_P,false);
+    outlineGrid(g,'o');
+    return{cv:gridCanvas(g,PAL_P),ax:ax,ay:ay,w:W,h:H,hand:[26,ay-1],tip:[33,ay-1]};
+  }
+  var legs=P_LEGS[cfg.legs||'stand'];
+  stamp(g,legs,ax-7,ay+1-legs.length);
+  var uy=cfg.uy||0,ux=cfg.ux||0;
+  stamp(g,P_UPPER,ax-7+ux,2+uy);
+  var sx=ax+3+ux,sy=9+uy;
+  var hand=cfg.hand,tip=cfg.tip;
+  // far arm (simple, behind): small line down-back
+  gline(g,sx-2,sy,sx-4,sy+6,'C',2);
+  stampArm(g,sx,sy,hand[0],hand[1],'c');
+  stampSword(g,hand[0],hand[1],tip[0],tip[1],PAL_P,false);
+  outlineGrid(g,'o');
+  return{cv:gridCanvas(g,PAL_P),ax:ax,ay:ay,w:W,h:H,hand:hand,tip:tip};
+}
+function buildBossFrame(cfg,pal){
+  var W=74,H=42,ax=24,ay=41;
+  var g=mkGrid(W,H);
+  var legs=B_LEGS[cfg.legs||'stand'];
+  stamp(g,legs,ax-9,ay+1-legs.length);stamp(g,legs,ax-8,ay+1-legs.length);
+  var uy=cfg.uy||0,ux=cfg.ux||0;
+  stamp(g,B_UPPER,ax-9+ux,3+uy);
+  var sx=ax+4+ux,sy=13+uy;
+  var hand=cfg.hand,tip=cfg.tip;
+  gline(g,sx-3,sy,sx-5,sy+7,'D',3);
+  stampArm(g,sx,sy,hand[0],hand[1],'A');
+  stampSword(g,hand[0],hand[1],tip[0],tip[1],pal,true);
+  if(cfg.stuck){ // dirt mound at blade tip
+    grect(g,tip[0]-2,ay-1,5,2,'k');gpx(g,tip[0]-3,ay,'k');gpx(g,tip[0]+3,ay,'k');
+  }
+  outlineGrid(g,'o');
+  return{cv:gridCanvas(g,pal),ax:ax,ay:ay,w:W,h:H,hand:hand,tip:tip};
+}
+
+var PF={},BF={},BFS={};
+function buildSprites(){
+  PF.idle0=buildPlayerFrame({legs:'stand',hand:[21,15],tip:[30,21]});
+  PF.idle1=buildPlayerFrame({legs:'stand',uy:1,hand:[21,16],tip:[30,22]});
+  PF.walk0=buildPlayerFrame({legs:'w0',hand:[21,15],tip:[29,21]});
+  PF.walk1=buildPlayerFrame({legs:'w1',uy:1,hand:[21,16],tip:[29,22]});
+  PF.walk2=buildPlayerFrame({legs:'w2',hand:[21,15],tip:[29,21]});
+  PF.walk3=buildPlayerFrame({legs:'w1',uy:1,hand:[21,16],tip:[29,22]});
+  PF.step=buildPlayerFrame({legs:'lunge',ux:1,uy:2,hand:[22,17],tip:[31,23]});
+  PF.jump=buildPlayerFrame({legs:'airUp',uy:-1,hand:[21,13],tip:[33,8]});
+  PF.fall=buildPlayerFrame({legs:'airDown',hand:[21,15],tip:[30,20]});
+  PF.slash0=buildPlayerFrame({legs:'stand',ux:-1,hand:[19,11],tip:[30,0]});
+  PF.slash1=buildPlayerFrame({legs:'lunge',ux:2,uy:1,hand:[23,14],tip:[33,20]});
+  PF.guard=buildPlayerFrame({legs:'crouch',uy:2,hand:[20,14],tip:[22,4]});
+  PF.counter=buildPlayerFrame({legs:'stand',uy:1,hand:[20,13],tip:[30,3]});
+  PF.parryHit=buildPlayerFrame({legs:'lunge',ux:1,uy:1,hand:[21,12],tip:[32,4]});
+  PF.parrySlashStart=buildPlayerFrame({legs:'stand',ux:-2,uy:1,hand:[17,9],tip:[6,0]});
+  PF.parrySlash=buildPlayerFrame({legs:'lunge',ux:3,uy:2,hand:[24,16],tip:[34,21]});
+  PF.hurt=buildPlayerFrame({legs:'stagger',ux:-2,uy:1,hand:[19,17],tip:[27,24]});
+  PF.down=buildPlayerFrame({down:true});
+
+  BF.idle0=buildBossFrame({legs:'stand',hand:[32,20],tip:[54,38]},PAL_B);
+  BF.idle1=buildBossFrame({legs:'stand',uy:1,hand:[32,21],tip:[54,39]},PAL_B);
+  BF.walk0=buildBossFrame({legs:'w0',hand:[32,20],tip:[53,38]},PAL_B);
+  BF.walk1=buildBossFrame({legs:'w1',uy:1,hand:[32,21],tip:[53,39]},PAL_B);
+  BF.walk2=buildBossFrame({legs:'w2',hand:[32,20],tip:[53,38]},PAL_B);
+  BF.walk3=buildBossFrame({legs:'w1',uy:1,hand:[32,21],tip:[53,39]},PAL_B);
+  BF.ohWindup0=buildBossFrame({legs:'stand',ux:-1,uy:1,hand:[30,15],tip:[48,2]},PAL_B);
+  BF.ohWindup1=buildBossFrame({legs:'crouch',ux:-2,uy:5,hand:[30,15],tip:[50,0]},PAL_B);
+  BF.ohSwing=buildBossFrame({legs:'lunge',ux:3,uy:3,hand:[36,24],tip:[62,41]},PAL_B);
+  BF.ohStuck=buildBossFrame({legs:'lunge',ux:3,uy:4,hand:[36,26],tip:[62,41],stuck:true},PAL_B);
+  BF.ohPull=buildBossFrame({legs:'lunge',ux:0,uy:2,hand:[34,25],tip:[61,40],stuck:true},PAL_B);
+  BF.swWindup=buildBossFrame({legs:'crouch',ux:-2,uy:6,hand:[28,33],tip:[7,38]},PAL_B);
+  BF.swSwing=buildBossFrame({legs:'lunge',ux:2,uy:3,hand:[34,34],tip:[68,38]},PAL_B);
+  BF.stagger=buildBossFrame({legs:'stagger',ux:-3,uy:1,hand:[30,17],tip:[46,6]},PAL_B);
+  BF.parryStagger=buildBossFrame({legs:'stagger',ux:-5,uy:2,hand:[26,12],tip:[40,0]},PAL_B);
+  BFS.seriousIdle0=buildBossFrame({legs:'stand',uy:2,hand:[33,23],tip:[60,29]},PAL_BS);
+  BFS.seriousIdle1=buildBossFrame({legs:'stand',uy:3,hand:[33,24],tip:[60,30]},PAL_BS);
+  BFS.dash=buildBossFrame({legs:'lunge',ux:4,uy:3,hand:[36,24],tip:[67,26]},PAL_BS);
+  BFS.leapWindup=buildBossFrame({legs:'crouch',uy:6,hand:[30,29],tip:[44,39]},PAL_BS);
+  BFS.leap=buildBossFrame({legs:'air',hand:[29,14],tip:[47,0]},PAL_BS);
+  BFS.spin0=buildBossFrame({legs:'stand',ux:2,uy:2,hand:[34,30],tip:[67,33]},PAL_BS);
+  BFS.spin1=buildBossFrame({legs:'stand',ux:-2,uy:2,hand:[24,31],tip:[0,34]},PAL_BS);
+}
+buildSprites();
+
 function setPose(ch,name){if(ch.pose!==name){ch.prevPose=ch.pose;ch.pose=name;ch.poseT=0;}}
 
-// two-bone leg: knee bends toward facing for front leg; back leg knee stays behind hip line (natural lunge)
-function legJoints(hx,hy,fx,fy,L1,L2,bend,dir){
-  var dx=fx-hx,dy=fy-hy,d=Math.sqrt(dx*dx+dy*dy);
-  var maxd=(L1+L2)*0.999; if(d>maxd){dx*=maxd/d;dy*=maxd/d;d=maxd;}
-  var a=(L1*L1-L2*L2+d*d)/(2*d); var h=Math.sqrt(Math.max(0,L1*L1-a*a));
-  var ux=dx/d,uy=dy/d;
-  // perpendicular pointing toward facing side (knee forward)
-  var px=-uy*dir, py=ux*dir;
-  if(py<0){px=-px;py=-py;} // knee should not go above hip-foot line much; keep knee forward-down
-  return{x:hx+ux*a+px*h*bend, y:hy+uy*a+py*h*bend};
+function frameFor(ch,isBoss){
+  var walking=(ch.state==='walk'||ch.state==='enter'||ch.state==='approach');
+  if(isBoss){
+    if(walking)return BF['walk'+(Math.floor(ch.walkPh/1.7)%4)];
+    switch(ch.pose){
+      case 'ohWindup':{
+        var p=ch._windupDur?clamp(ch.stateT/ch._windupDur,0,1):clamp(ch.poseT/0.55,0,1);
+        return p<0.55?BF.ohWindup0:BF.ohWindup1;}
+      case 'ohSwing':return BF.ohSwing;
+      case 'ohStuck':return BF.ohStuck;
+      case 'ohPull':return BF.ohPull;
+      case 'swWindup':return BF.swWindup;
+      case 'swSwing':return BF.swSwing;
+      case 'stagger':return BF.stagger;
+      case 'parryStagger':return BF.parryStagger;
+      case 'seriousIdle':return BFS[Math.floor(time*1.6)%2?'seriousIdle1':'seriousIdle0'];
+      case 'dash':return BFS.dash;
+      case 'leap':return ch.state==='leapWindup'?BFS.leapWindup:BFS.leap;
+      case 'spin':return BFS[Math.floor(time*14)%2?'spin1':'spin0'];
+      default:return BF[Math.floor(time*1.6)%2?'idle1':'idle0'];
+    }
+  }
+  if(walking)return PF['walk'+(Math.floor(ch.walkPh/1.7)%4)];
+  switch(ch.pose){
+    case 'step':return PF.step;
+    case 'jump':return PF.jump;
+    case 'fall':return PF.fall;
+    case 'slash':return ch.stateT<0.07?PF.slash0:PF.slash1;
+    case 'guard':return PF.guard;
+    case 'counter':return PF.counter;
+    case 'parryHit':return PF.parryHit;
+    case 'parrySlashStart':return PF.parrySlashStart;
+    case 'parrySlash':return PF.parrySlash;
+    case 'hurt':return PF.hurt;
+    case 'down':return PF.down;
+    case 'walkA':case 'walkB':return PF['walk'+(Math.floor(ch.walkPh/1.7)%4)];
+    default:return PF[Math.floor(time*1.6)%2?'idle1':'idle0'];
+  }
 }
+
 function drawFigure(ch,isBoss){
-  var p=poseOf(ch);
-  var Hgt=isBoss?104:74;
+  var fr=frameFor(ch,isBoss);
   var dir=ch.dir;
-  var scale=Hgt/74;
-  var legL1=20*scale,legL2=20*scale,torso=26*scale,headR=8.5*scale;
   var squashY=1-(ch.squash||0)*0.18;
   var groundY=ch.y-(ch.airY||0);
-  var hipY=groundY-(legL1+legL2)*0.92*squashY+p.cr*10*scale;
-  var hipX=ch.x;
-  var shX=hipX+dir*p.ln*14*scale, shY=hipY-torso*squashY;
-  var headX=shX+dir*(3+p.ht*6)*scale, headY=shY-headR-3*scale;
-  // feet
-  var ffX=hipX+dir*p.ff*scale, bfX=hipX+dir*p.bf*scale;
-  var footY=groundY;
-  if(ch.airY>0||ch.state==='jump'||ch.state==='fall'){footY=groundY+6*scale;}
-  var fk=legJoints(hipX,hipY,ffX,footY,legL1,legL2,0.55+p.fk*0.5,dir);
-  var bk=legJoints(hipX,hipY,bfX,footY,legL1,legL2,0.3+p.bk*0.4,dir);
-  // sword arm: shoulder -> elbow -> hand; sword from hand at angle sa+sw
-  var armL1=13*scale,armL2=12*scale;
-  var sa=p.sa;
-  var ex=shX+Math.cos(sa)*armL1*dir, ey=shY+Math.sin(sa)*armL1;
-  var hx=ex+Math.cos(sa+p.sw*0.6)*armL2*dir, hy=ey+Math.sin(sa+p.sw*0.6)*armL2;
-  var swordAng=sa+p.sw;
-  var bladeLen=(isBoss?64:46)*scale;
-  var tipX=hx+Math.cos(swordAng)*bladeLen*dir, tipY=hy+Math.sin(swordAng)*bladeLen;
-  ch._hand={x:hx,y:hy};ch._tip={x:tipX,y:tipY};ch._swordAng=swordAng;
-  // free arm
-  var fa=p.fa;
-  var fex=shX+Math.cos(fa)*armL1*dir, fey=shY+Math.sin(fa)*armL1;
-  var fhx=fex+Math.cos(fa+0.5)*armL2*dir, fhy=fey+Math.sin(fa+0.5)*armL2;
-
-  var bodyCol=isBoss?(serious?'#2a1c26':'#232a3d'):'#f2ead8';
-  var limbCol=isBoss?'#39415c':'#e6dcc4';
-  var edge=isBoss?'rgba(255,255,255,0.85)':'rgba(30,30,40,0.25)';
-  ctx.lineCap='round';ctx.lineJoin='round';
-  function limb(x1,y1,x2,y2,x3,y3,w,col){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.stroke();}
-  // back leg, back arm (darker)
-  limb(hipX,hipY,bk.x,bk.y,bfX,footY,5.2*scale,isBoss?'#2b3249':'#cfc3a6');
-  limb(shX,shY,fex,fey,fhx,fhy,4.4*scale,isBoss?'#2b3249':'#cfc3a6');
-  // torso
-  ctx.strokeStyle=bodyCol;ctx.lineWidth=9*scale;ctx.beginPath();ctx.moveTo(hipX,hipY);ctx.lineTo(shX,shY);ctx.stroke();
-  ctx.strokeStyle=edge;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hipX,hipY);ctx.lineTo(shX,shY);ctx.stroke();
-  // front leg
-  limb(hipX,hipY,fk.x,fk.y,ffX,footY,5.6*scale,limbCol);
-  // head
-  ctx.fillStyle=bodyCol;ctx.beginPath();ctx.arc(headX,headY,headR,0,6.29);ctx.fill();
-  ctx.strokeStyle=edge;ctx.lineWidth=1.2;ctx.stroke();
-  ctx.fillStyle=isBoss?(serious?'#ff5d5d':'#ffd166'):'#2a2f42';
-  ctx.beginPath();ctx.arc(headX+dir*headR*0.45,headY-1,1.7*scale,0,6.29);ctx.fill();
-  // sword arm
-  limb(shX,shY,ex,ey,hx,hy,4.8*scale,limbCol);
-  // sword
-  var guardLen=7*scale;
-  var gx1=hx-Math.cos(swordAng+Math.PI/2)*guardLen*dir, gy1=hy-Math.sin(swordAng+Math.PI/2)*guardLen;
-  var gx2=hx+Math.cos(swordAng+Math.PI/2)*guardLen*dir, gy2=hy+Math.sin(swordAng+Math.PI/2)*guardLen;
-  ctx.strokeStyle='#c9a227';ctx.lineWidth=3*scale;ctx.beginPath();ctx.moveTo(gx1,gy1);ctx.lineTo(gx2,gy2);ctx.stroke();
-  ctx.strokeStyle='#f5f7ff';ctx.lineWidth=3.4*scale;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tipX,tipY);ctx.stroke();
-  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tipX,tipY);ctx.stroke();
+  var S=SPR_S;
+  function wx(cx){return ch.x+dir*(cx-fr.ax)*S;}
+  function wy(cy){return groundY-(fr.ay-cy)*S*squashY;}
+  var hx=wx(fr.hand[0]),hy=wy(fr.hand[1]);
+  var tipX=wx(fr.tip[0]),tipY=wy(fr.tip[1]);
+  ch._hand={x:hx,y:hy};ch._tip={x:tipX,y:tipY};
+  ch._swordAng=Math.atan2((tipY-hy)*dir,tipX-hx);
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.translate(ch.x,groundY);
+  ctx.scale(dir,1);
+  ctx.drawImage(fr.cv,-fr.ax*S,-(fr.ay+1)*S*squashY,fr.w*S,fr.h*S*squashY);
+  ctx.restore();
   // trail recording during swings
   if(ch._trailOn){trails.push({x1:hx,y1:hy,x2:tipX,y2:tipY,t:0,life:ch._trailBig?0.24:0.16,boss:isBoss,big:!!ch._trailBig});}
 }
+
 
 // ================= combat helpers =================
 function bossTakeDamage(n,isCounter){
