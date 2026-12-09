@@ -1,1646 +1,908 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
-    <title>2Dアクション ボス戦試作</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
-    <style>
-      :root{
-        --bg:#08090d; --panel:#10121a; --panel-2:#151824; --line:#262b3d;
-        --ink:#ece9e2; --ink-dim:#9aa0b4; --ink-faint:#6b7186;
-        --amber:#ffa94d; --violet:#b197fc; --cyan:#4dd8e6; --magenta:#ff5d8f;
-        --red:#ff6b6b; --ok:#8ce99a;
-      }
-      *{ box-sizing:border-box; }
-      html{ -webkit-text-size-adjust:100%; }
-      body{
-        margin:0; color:var(--ink);
-        background: radial-gradient(1100px 500px at 50% -120px, #171b2c 0%, rgba(23,27,44,0) 60%), var(--bg);
-        font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
-        padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-      }
-      button{ font-family:inherit; }
-      .wrap{ max-width:1020px; margin:0 auto; padding:18px 16px 48px; }
-
-      .stage-wrap{
-        position:relative; border:1px solid var(--line); border-radius:14px;
-        overflow:hidden; background:#0a0c13;
-        box-shadow:0 24px 60px rgba(0,0,0,.55);
-        touch-action:none; user-select:none; -webkit-user-select:none;
-      }
-      canvas{ display:block; width:100%; height:auto; aspect-ratio:16/9; }
-
-      /* HUD */
-      .hud-top{
-        position:absolute; top:0; left:0; right:0; z-index:20;
-        display:flex; justify-content:space-between; align-items:flex-start;
-        padding:12px 14px; pointer-events:none; gap:10px;
-      }
-      .hud-left{ display:flex; flex-direction:column; gap:7px; }
-      .hearts{ display:flex; gap:6px; }
-      .pip{
-        width:19px; height:23px; border-radius:10px 10px 12px 12px / 12px 12px 14px 14px;
-        background:#f4f1e8; border:2px solid #0c0d12;
-        box-shadow:0 0 0 1px rgba(255,255,255,.25), inset 0 -6px 0 rgba(0,0,0,.12);
-        transition:opacity .15s, background .15s, transform .15s;
-      }
-      .pip.off{ background:#23262f; box-shadow:0 0 0 1px rgba(255,255,255,.08); transform:scale(.92); }
-      .guard-wrap{ display:flex; align-items:center; gap:8px; }
-      .guard-label{ font-size:11px; font-weight:700; letter-spacing:.08em; color:#cfd3e4; text-shadow:0 1px 4px #000; white-space:nowrap; }
-      .guard-track{
-        width:132px; height:9px; border-radius:99px; background:rgba(6,7,11,.8);
-        border:1px solid rgba(255,255,255,.25); overflow:hidden;
-      }
-      .guard-fill{ height:100%; width:100%; background:linear-gradient(90deg,#4dd8e6,#8ce99a); transition:width .15s ease-out; }
-      .guard-fill.low{ background:linear-gradient(90deg,#ff6b6b,#ffa94d); }
-      .guard-num{ font-size:11.5px; font-weight:900; color:#cfd3e4; text-shadow:0 1px 4px #000; font-variant-numeric:tabular-nums; }
-      .hud-right{ display:flex; flex-direction:column; align-items:flex-end; gap:7px; }
-      .phase-label{
-        font-size:12px; font-weight:900; letter-spacing:.14em; color:#ffe9a8;
-        text-shadow:0 1px 6px #000; background:rgba(10,12,19,.6); padding:4px 10px; border-radius:999px;
-        border:1px solid rgba(255,255,255,.14);
-      }
-      .phase-label.serious{ color:#ffb3c9; border-color:rgba(255,93,143,.5); }
-      .sound-btn{
-        pointer-events:auto; min-height:34px; min-width:62px;
-        background:rgba(10,12,19,.72); color:var(--ink-dim);
-        border:1px solid var(--line); border-radius:999px;
-        font-size:12px; font-weight:700; letter-spacing:.06em; cursor:pointer;
-      }
-      .sound-btn:active{ transform:scale(.96); }
-
-      .bossbar{
-        position:absolute; left:50%; bottom:12px; transform:translateX(-50%);
-        width:min(520px, 74%); text-align:center; pointer-events:none;
-      }
-      .bossbar .bname{
-        font-family:"Shippori Mincho B1",serif; font-size:13px; letter-spacing:.34em; text-indent:.34em;
-        color:#cfd3e4; text-shadow:0 2px 8px #000; margin-bottom:6px;
-      }
-      .boss-dots{ display:flex; justify-content:center; gap:6px; }
-      .bdot{
-        width:15px; height:15px; border-radius:50%;
-        border:2px solid rgba(255,255,255,.55); background:rgba(6,7,11,.7);
-        transition:background .15s, transform .15s;
-      }
-      .bdot.on{ background:#ffd43b; border-color:#ffd43b; box-shadow:0 0 10px rgba(255,212,59,.7); transform:scale(1.08); }
-      .bdot.counter{ background:#4dd8e6; border-color:#4dd8e6; box-shadow:0 0 10px rgba(77,216,230,.7); }
-      .bossbar .bsub{ font-size:11px; color:var(--ink-dim); margin-top:5px; text-shadow:0 1px 4px #000; letter-spacing:.06em; }
-      .bossbar.serious .bname{ color:#ffb3c9; }
-      .bossbar.serious .bsub{ color:var(--magenta); font-weight:700; }
-
-      .dialogue{
-        position:absolute; left:50%; bottom:64px; transform:translateX(-50%);
-        max-width:min(680px, 88%); text-align:center; pointer-events:none;
-        font-family:"Shippori Mincho B1",serif; font-size:clamp(15px,2.6vw,20px); letter-spacing:.06em;
-        color:#f3f0e8; text-shadow:0 2px 10px #000, 0 0 22px rgba(0,0,0,.9);
-        background:rgba(5,6,10,.55); border:1px solid rgba(255,255,255,.14);
-        padding:10px 18px; border-radius:10px; transition:opacity .3s;
-      }
-      .dialogue[hidden]{ display:none; }
-      .serious-note{
-        position:absolute; right:10px; bottom:10px; pointer-events:none;
-        font-size:10.5px; color:rgba(236,233,226,.55); text-shadow:0 1px 3px #000;
-      }
-      .serious-note[hidden]{ display:none; }
-
-      /* overlays */
-      .overlay{
-        position:absolute; inset:0; z-index:10; display:flex; flex-direction:column;
-        align-items:center; justify-content:center; text-align:center; gap:10px;
-        background:rgba(5,6,10,.78); backdrop-filter:blur(3px); padding:22px 18px; overflow-y:auto;
-      }
-      .overlay[hidden]{ display:none; }
-      .overlay .ttl{
-        font-family:"Shippori Mincho B1",serif; font-weight:800;
-        font-size:clamp(26px,5.4vw,40px); letter-spacing:.18em; text-indent:.18em; margin:0;
-      }
-      .overlay.death .ttl{ color:#f3f0e8; text-shadow:0 0 26px rgba(255,107,107,.35); }
-      .overlay .lead{ font-size:14.5px; line-height:1.8; color:#d6d3cb; margin:0; max-width:600px; }
-      .overlay .lead b{ color:#ffe9a8; }
-      .ctl-grid{
-        display:grid; grid-template-columns:1fr 1fr; gap:5px 22px; text-align:left;
-        font-size:13px; color:var(--ink-dim); line-height:1.65; max-width:620px; margin:4px 0;
-      }
-      @media (max-width:560px){ .ctl-grid{ grid-template-columns:1fr; } }
-      .ctl-grid b{ color:var(--ink); font-weight:700; white-space:nowrap; }
-      .btn-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:6px; }
-      .main-btn{
-        min-height:48px; padding:0 28px;
-        background:#f4f1e8; color:#101116; border:none; border-radius:999px;
-        font-size:15.5px; font-weight:900; letter-spacing:.08em; cursor:pointer;
-        box-shadow:0 8px 24px rgba(0,0,0,.5);
-      }
-      .main-btn:active{ transform:scale(.96); }
-      .sub-btn{
-        min-height:44px; padding:0 20px;
-        background:transparent; color:var(--ink-dim); border:1px solid var(--line); border-radius:999px;
-        font-size:13.5px; font-weight:700; cursor:pointer;
-      }
-      .sub-btn:active{ transform:scale(.96); }
-      .key-note{ font-size:12px; color:var(--ink-faint); }
-
-      /* objective panel */
-      .objective{
-        margin-top:14px; background:var(--panel); border:1px solid var(--line); border-radius:12px;
-        padding:13px 16px; display:flex; gap:14px; align-items:flex-start;
-      }
-      .objective .step-badge{
-        flex:none; font-size:11.5px; font-weight:900; letter-spacing:.1em; color:#101116;
-        background:#ffe9a8; border-radius:999px; padding:4px 11px; margin-top:1px; white-space:nowrap;
-      }
-      .objective .step-badge.mixed{ background:#4dd8e6; }
-      .objective .step-badge.serious{ background:#ff5d8f; color:#fff; }
-      .objective h2{ font-size:16.5px; margin:0 0 3px; font-weight:900; }
-      .objective p{ margin:0; font-size:13.5px; line-height:1.7; color:var(--ink-dim); }
-      .objective p b{ color:var(--ink); }
-
-      /* touch controls */
-      .touch-controls{
-        display:none; justify-content:space-between; align-items:flex-end;
-        gap:10px; margin-top:12px;
-      }
-      @media (pointer:coarse){ .touch-controls{ display:flex; } }
-      .tc-group{ display:flex; gap:9px; align-items:flex-end; flex-wrap:wrap; justify-content:flex-end; }
-      .tc-group.left{ justify-content:flex-start; }
-      .tc-btn{
-        width:58px; height:58px; border-radius:50%;
-        background:var(--panel-2); color:var(--ink);
-        border:1px solid var(--line); font-size:12.5px; font-weight:900;
-        touch-action:none; user-select:none; -webkit-user-select:none;
-        display:flex; align-items:center; justify-content:center; cursor:pointer; text-align:center; line-height:1.25;
-      }
-      .tc-btn.big{ width:68px; height:68px; font-size:13.5px; }
-      .tc-btn.pressed{ background:#2b3049; border-color:#4a5170; transform:scale(.94); }
-      .tc-btn .arr{ font-size:23px; line-height:1; }
-
-      .controls-line{ margin:12px 2px 0; color:var(--ink-faint); font-size:12.5px; line-height:1.9; }
-      .controls-line b{ color:var(--ink-dim); font-weight:700; }
-
-      .legend{
-        margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:12px;
-        padding:14px 16px;
-      }
-      .legend h3{ margin:0 0 10px; font-size:13px; letter-spacing:.1em; color:var(--ink-dim); }
-      .legend-grid{ display:grid; gap:9px; }
-      @media (min-width:760px){ .legend-grid{ grid-template-columns:1fr 1fr; } }
-      .legend-item{ display:flex; gap:10px; align-items:flex-start; font-size:13.5px; line-height:1.6; color:var(--ink-dim); }
-      .legend-item b{ color:var(--ink); }
-      .swatch{ flex:none; width:12px; height:12px; border-radius:50%; margin-top:4px; box-shadow:0 0 9px currentColor; background:currentColor; }
-
-      @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
-    </style>
-  </head>
-  <body>
-    <main class="wrap">
-      <section class="stage-wrap" id="stageWrap" aria-label="ボス戦アリーナ">
-        <canvas id="game" width="960" height="540"></canvas>
-
-        <div class="hud-top">
-          <div class="hud-left">
-            <div class="hearts" id="hearts" aria-label="プレイヤーHP"></div>
-            <div class="guard-wrap" aria-label="ガード耐久">
-              <div class="guard-track"><div class="guard-fill" id="guardFill"></div></div>
-            </div>
-          </div>
-          <div class="hud-right">
-            <button class="sound-btn" id="btnSound" type="button">音 ON</button>
-          </div>
-        </div>
-
-        <div class="bossbar" id="bossbar">
-          <div class="boss-dots" id="bossDots" aria-label="ボスへのダメージ（9で本気モード）"></div>
-        </div>
-
-        <div class="dialogue" id="dialogue" hidden></div>
-
-        <div class="overlay" id="ovStart">
-          <p class="ttl">ボス戦試作</p>
-          <div class="btn-row">
-            <button class="main-btn" id="btnStart" type="button">始める</button>
-          </div>
-        </div>
-
-        <div class="overlay death" id="ovDeath" hidden>
-          <p class="ttl" id="deathTitle">倒れた</p>
-          <p class="lead" id="deathText"></p>
-          <div class="btn-row">
-            <button class="main-btn" id="btnRetryMixed" type="button">再挑戦</button>
-            <button class="sub-btn" id="btnRetryTut" type="button">最初から</button>
-          </div>
-        </div>
-      </section>
-
-
-      <div class="touch-controls" aria-label="タッチ操作">
-        <div class="tc-group left">
-          <button class="tc-btn" type="button" data-act="left" aria-label="左へ移動"><span class="arr">◀</span></button>
-          <button class="tc-btn" type="button" data-act="right" aria-label="右へ移動"><span class="arr">▶</span></button>
-        </div>
-        <div class="tc-group">
-          <button class="tc-btn" type="button" data-act="step" aria-label="ステップ">Shift</button>
-          <button class="tc-btn" type="button" data-act="guard" aria-label="ガード（長押し）">K</button>
-          <button class="tc-btn" type="button" data-act="counter" aria-label="カウンター">U</button>
-          <button class="tc-btn" type="button" data-act="slash" aria-label="斬撃">J</button>
-          <button class="tc-btn big" type="button" data-act="jump" aria-label="ジャンプ">Space</button>
-        </div>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ボス戦試作</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;background:#07090f;overflow:hidden;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#eef1f8}
+  #wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #stage{position:relative}
+  canvas{display:block;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+  #hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px;pointer-events:none;z-index:20}
+  #pips{display:flex;gap:5px}
+  .pip{width:15px;height:15px;border-radius:50%;background:#ffd166;border:2px solid rgba(255,255,255,.75)}
+  .pip.off{background:transparent;border-color:rgba(255,255,255,.3)}
+  #guardbar{width:126px;height:9px;border:1.5px solid rgba(255,255,255,.65);border-radius:5px;margin-top:6px;overflow:hidden;background:rgba(0,0,0,.35)}
+  #guardfill{height:100%;background:#7ee2a8;width:100%}
+  #bossdots{display:flex;gap:5px;justify-content:center;margin-top:2px}
+  .bdot{width:11px;height:11px;border-radius:50%;border:2px solid rgba(255,255,255,.6)}
+  .bdot.on{background:#ff6b6b;border-color:#ffb3b3}
+  #snd{pointer-events:auto;background:rgba(20,26,42,.85);color:#eef1f8;border:1.5px solid rgba(255,255,255,.4);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+  #dialogue{position:absolute;left:50%;top:15%;transform:translateX(-50%);background:rgba(10,14,24,.88);border:1.5px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 16px;font-size:16px;z-index:15;white-space:nowrap}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(6,8,14,.72);z-index:10;border-radius:10px}
+  #overlay h1{font-size:34px;letter-spacing:.12em}
+  #overlay h2{font-size:28px;letter-spacing:.2em}
+  .btn{background:#ffd166;color:#1a1f2e;border:none;border-radius:999px;padding:12px 34px;font-size:17px;font-weight:700;cursor:pointer}
+  .btn.sub{background:transparent;color:#eef1f8;border:1.5px solid rgba(255,255,255,.5)}
+  .btnrow{display:flex;gap:12px}
+  #keys{margin-top:8px;font-size:13px;color:#aeb8cf;letter-spacing:.05em;text-align:center}
+  #touch{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;padding:10px;z-index:18}
+  .tgrp{display:flex;gap:8px}
+  .tbtn{width:54px;height:54px;border-radius:50%;background:rgba(24,32,52,.8);border:1.5px solid rgba(255,255,255,.45);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none}
+  .tbtn.pressed{background:#ffd166;color:#1a1f2e}
+  @media (pointer:coarse){#touch{display:flex}#keys{display:none}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div id="hud">
+      <div>
+        <div id="pips"></div>
+        <div id="guardbar"><div id="guardfill"></div></div>
       </div>
+      <div id="bossdots"></div>
+      <button id="snd">音 ON</button>
+    </div>
+    <div id="dialogue" hidden></div>
+    <div id="overlay">
+      <h1 id="ovTitle">ボス戦試作</h1>
+      <div class="btnrow" id="ovBtns">
+        <button class="btn" id="startBtn">始める</button>
+      </div>
+    </div>
+    <div id="touch">
+      <div class="tgrp">
+        <div class="tbtn" data-act="left">←</div>
+        <div class="tbtn" data-act="right">→</div>
+        <div class="tbtn" data-act="step">Shift</div>
+      </div>
+      <div class="tgrp">
+        <div class="tbtn" data-act="counter">U</div>
+        <div class="tbtn" data-act="guard">K</div>
+        <div class="tbtn" data-act="slash">J</div>
+        <div class="tbtn" data-act="jump">Space</div>
+      </div>
+    </div>
+  </div>
+  <div id="keys">←→ / A D ・ Shift / L ・ Space ・ J / X ・ K / S ・ U / C ・ R</div>
+</div>
+<script>
+(function(){
+'use strict';
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var W=960,H=540,GROUND=452;
+function fitCanvas(){var s=Math.min(innerWidth/980,innerHeight/600);s=Math.max(s,0.3);cv.style.width=(960*s)+'px';cv.style.height=(540*s)+'px';}
+addEventListener('resize',fitCanvas);fitCanvas();
 
-      <p class="controls-line">
-        <b>←→ / A D</b>　・　<b>Shift / L</b>　・　<b>Space</b>　・　<b>J / X</b>　・　<b>K / S</b>　・　<b>U / C</b>　・　<b>R</b>
-      </p>
+// ================= audio =================
+var AC=null,sndOn=true;
+function ensureAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
+function tone(f0,f1,dur,type,vol,delay){if(!sndOn||!AC)return;var t=AC.currentTime+(delay||0);var o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol||0.15,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02);}
+function noiseS(dur,vol,freq,delay,type){if(!sndOn||!AC)return;var t=AC.currentTime+(delay||0);var len=Math.floor(AC.sampleRate*dur);var buf=AC.createBuffer(1,len,AC.sampleRate);var d=buf.getChannelData(0);for(var i=0;i<len;i++)d[i]=Math.random()*2-1;var src=AC.createBufferSource();src.buffer=buf;var f=AC.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=freq||1200;var g=AC.createGain();g.gain.setValueAtTime(vol||0.2,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);src.connect(f);f.connect(g);g.connect(AC.destination);src.start(t);}
+var SFX={
+  step:function(){noiseS(0.08,0.10,900);},
+  jump:function(){tone(300,520,0.14,'sine',0.08);},
+  land:function(){noiseS(0.07,0.10,300);},
+  windup:function(){tone(140,320,0.5,'sawtooth',0.035);},
+  swing:function(){noiseS(0.16,0.22,1800);},
+  swingLow:function(){noiseS(0.18,0.2,900);},
+  impact:function(){noiseS(0.22,0.4,160,0,'lowpass');tone(90,40,0.25,'sine',0.35);},
+  stick:function(){tone(220,70,0.18,'square',0.12);noiseS(0.14,0.2,500);},
+  pull:function(){noiseS(0.25,0.12,700);tone(160,300,0.2,'sawtooth',0.05);},
+  slash:function(){noiseS(0.1,0.2,2400);},
+  hit:function(){noiseS(0.12,0.3,700);tone(200,80,0.15,'square',0.14);},
+  guardHit:function(){tone(900,500,0.1,'square',0.12);noiseS(0.08,0.16,3000);},
+  parry:function(){tone(2400,1800,0.22,'square',0.16);tone(3200,2400,0.16,'sine',0.14,0.01);noiseS(0.1,0.2,4200);},
+  hurt:function(){tone(240,90,0.2,'sawtooth',0.18);},
+  breakG:function(){tone(600,120,0.35,'square',0.2);noiseS(0.25,0.25,600);},
+  success:function(){tone(660,990,0.16,'sine',0.12);tone(990,1320,0.2,'sine',0.1,0.08);},
+  gear:function(){tone(110,220,0.6,'sawtooth',0.1);noiseS(0.4,0.1,400,0.1);},
+  serious:function(){tone(80,160,0.8,'sawtooth',0.16);tone(120,60,0.9,'sine',0.2,0.1);}
+};
+document.getElementById('snd').addEventListener('click',function(){sndOn=!sndOn;this.textContent=sndOn?'音 ON':'音 OFF';ensureAudio();});
 
-    </main>
+// ================= input (with input buffer) =================
+var act={},prevAct={},buffer={};
+var keymap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'step',ShiftRight:'step',KeyL:'step',Space:'jump',KeyJ:'slash',KeyX:'slash',KeyK:'guard',KeyS:'guard',KeyU:'counter',KeyC:'counter',KeyR:'retry'};
+addEventListener('keydown',function(e){var n=keymap[e.code];if(n){if(!act[n])buffer[n]=0.12;act[n]=true;ensureAudio();if(e.code==='Space'||e.code.indexOf('Arrow')===0)e.preventDefault();}});
+addEventListener('keyup',function(e){var n=keymap[e.code];if(n)act[n]=false;});
+function pressed(n){return act[n]&&!prevAct[n];}
+function buffered(n){return pressed(n)||(buffer[n]>0);}
+function consume(n){buffer[n]=0;}
+document.querySelectorAll('.tbtn').forEach(function(btn){var name=btn.getAttribute('data-act');
+  function on(e){e.preventDefault();ensureAudio();if(!act[name])buffer[name]=0.12;act[name]=true;btn.classList.add('pressed');}
+  function off(e){if(e)e.preventDefault();act[name]=false;btn.classList.remove('pressed');}
+  btn.addEventListener('touchstart',on,{passive:false});btn.addEventListener('touchend',off);btn.addEventListener('touchcancel',off);
+  btn.addEventListener('mousedown',on);btn.addEventListener('mouseup',off);btn.addEventListener('mouseleave',off);});
 
-    <script>
-    'use strict';
-    /* ============================================================
-       ボス戦試作 ― Canvas 2D / WebAudio合成音 / シルエット描画
-       構成: 個別フェーズ(止まった5場面) → 混合フェーズ → 本気モード(仮)
-       ============================================================ */
-    var VW = 960, VH = 540, FLOOR_Y = 472;
-    var canvas = document.getElementById('game');
-    var ctx = canvas.getContext('2d');
-    function fitCanvas(){
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = VW * dpr; canvas.height = VH * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    fitCanvas();
-    window.addEventListener('resize', fitCanvas);
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var GRAV = 3000;
+// ================= spacing design =================
+// Heights: player 74px, boss 104px (ratio 1.41). Boss faces player; dir = facing.
+var STEP_DIST=64;        // one short step: just outside the impact point
+var IMPACT_R=30;         // overhead impact radius
+var OVERHEAD_REACH=96;   // boss center -> impact point
+var SLASH_REACH=82;      // player center -> boss center: sword reaches, J prompt shows
+var SWEEP_REACH=152;     // sweep covers this far in front of boss
+var GRAV=3000;
 
-    /* ---------------- audio (WebAudio合成) ---------------- */
-    var AC = null, master = null, noiseBuf = null, muted = false;
-    function ensureAudio(){
-      if (!AC){
-        var Ctor = window.AudioContext || window.webkitAudioContext;
-        if (!Ctor) return;
-        AC = new Ctor();
-        master = AC.createGain(); master.gain.value = 0.4; master.connect(AC.destination);
-        noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
-        var d = noiseBuf.getChannelData(0);
-        for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      }
-      if (AC.state === 'suspended') AC.resume();
-    }
-    function tone(f0, f1, dur, type, vol, delay){
-      if (!AC || muted) return;
-      var t = AC.currentTime + (delay || 0);
-      var o = AC.createOscillator(), g = AC.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(Math.max(f0, 1), t);
-      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
-    }
-    function noiseS(dur, vol, freq, type, delay){
-      if (!AC || muted) return;
-      var t = AC.currentTime + (delay || 0);
-      var src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-      var f = AC.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq;
-      var g = AC.createGain();
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      src.connect(f); f.connect(g); g.connect(master);
-      src.start(t); src.stop(t + dur + 0.05);
-    }
-    var SFX = {
-      step:   function(){ noiseS(0.13, 0.18, 1300, 'bandpass'); },
-      jump:   function(){ tone(280, 640, 0.12, 'square', 0.09); },
-      slash:  function(){ noiseS(0.09, 0.22, 3200, 'highpass'); tone(880, 170, 0.09, 'sawtooth', 0.06); },
-      hit:    function(){ tone(180, 60, 0.13, 'square', 0.26); noiseS(0.08, 0.16, 900, 'lowpass'); },
-      stuck:  function(){ tone(120, 40, 0.3, 'sine', 0.45); noiseS(0.2, 0.25, 300, 'lowpass'); },
-      sweep:  function(){ noiseS(0.2, 0.22, 700, 'bandpass'); },
-      guard:  function(){ tone(700, 500, 0.1, 'square', 0.16); noiseS(0.07, 0.14, 2600, 'highpass'); },
-      guardBreak: function(){ tone(1200, 200, 0.35, 'square', 0.22); noiseS(0.3, 0.26, 3800, 'highpass'); },
-      counter:function(){ tone(1500, 900, 0.09, 'square', 0.2); tone(1900, 1900, 0.1, 'square', 0.16, 0.09); noiseS(0.08, 0.14, 4200, 'highpass'); },
-      hurt:   function(){ tone(230, 50, 0.26, 'sawtooth', 0.28); },
-      bigHit: function(){ tone(90, 30, 0.5, 'sine', 0.55); noiseS(0.35, 0.3, 260, 'lowpass'); },
-      teleOver:function(){ tone(90, 190, 0.55, 'sawtooth', 0.16); },
-      teleSweep:function(){ tone(300, 140, 0.5, 'sawtooth', 0.14); },
-      teleSerious:function(){ tone(140, 420, 0.35, 'sawtooth', 0.18); },
-      dashGo: function(){ noiseS(0.2, 0.26, 900, 'bandpass'); tone(300, 90, 0.18, 'sawtooth', 0.1); },
-      land:   function(){ tone(95, 36, 0.32, 'sine', 0.5); noiseS(0.22, 0.3, 300, 'lowpass'); },
-      spin:   function(){ noiseS(0.45, 0.2, 1100, 'bandpass'); },
-      roar:   function(){ tone(110, 48, 0.8, 'sawtooth', 0.34); noiseS(0.7, 0.16, 500, 'lowpass'); },
-      success:function(){ tone(660, 660, 0.1, 'triangle', 0.16); tone(990, 990, 0.14, 'triangle', 0.16, 0.09); },
-      wrong:  function(){ tone(160, 140, 0.07, 'square', 0.05); },
-      die:    function(){ tone(420, 55, 0.65, 'triangle', 0.3); }
-    };
+var mode='title',scene=0,phase='enter',phaseT=0,sceneT=0;
+var cam={x:480,y:300,s:1,tx:480,ty:300,ts:1};
+var hitstop=0,shake=0,time=0,slowmo=0;
+var particles=[],floaters=[],trails=[],cracks=[],shockwaves=[],ghosts=[],motes=[];
+var dialogueT=0,bossDamage=0,serious=false,wrongT=0,successT=0;
+for(var mi=0;mi<40;mi++)motes.push({x:Math.random()*W,y:Math.random()*H,r:0.8+Math.random()*1.8,s:4+Math.random()*10,ph:Math.random()*6.28});
 
-    /* ---------------- input ---------------- */
-    var act = { left:false, right:false, jump:false, slash:false, step:false, guard:false, counter:false };
-    var prevAct = { left:false, right:false, jump:false, slash:false, step:false, guard:false, counter:false };
-    function pressed(n){ return act[n] && !prevAct[n]; }
-    function anyPressed(){
-      for (var k in act) if (pressed(k)) return k;
-      return null;
-    }
-    var KEYMAP = {
-      ArrowLeft:'left', KeyA:'left',
-      ArrowRight:'right', KeyD:'right',
-      Space:'jump', ArrowUp:'jump', KeyW:'jump',
-      KeyJ:'slash', KeyX:'slash',
-      ShiftLeft:'step', ShiftRight:'step', KeyL:'step',
-      KeyK:'guard', KeyS:'guard', ArrowDown:'guard',
-      KeyU:'counter', KeyC:'counter'
-    };
-    window.addEventListener('keydown', function(e){
-      if (e.code === 'KeyR'){ e.preventDefault(); if (mode === 'over') retryMixed(); return; }
-      var a = KEYMAP[e.code];
-      if (a){ e.preventDefault(); act[a] = true; }
-    });
-    window.addEventListener('keyup', function(e){
-      var a = KEYMAP[e.code];
-      if (a){ e.preventDefault(); act[a] = false; }
-    });
-    window.addEventListener('blur', function(){ for (var k in act) act[k] = false; });
-    document.querySelectorAll('.tc-btn').forEach(function(btn){
-      var name = btn.getAttribute('data-act');
-      function on(e){ e.preventDefault(); ensureAudio(); act[name] = true; btn.classList.add('pressed'); }
-      function off(e){ if (e) e.preventDefault(); act[name] = false; btn.classList.remove('pressed'); }
-      btn.addEventListener('pointerdown', on);
-      btn.addEventListener('pointerup', off);
-      btn.addEventListener('pointercancel', off);
-      btn.addEventListener('pointerleave', off);
-      btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-    });
+function newPlayer(){return{x:380,y:GROUND,vx:0,vy:0,dir:1,hp:5,guard:100,state:'idle',stateT:0,stepCd:0,slashCd:0,counterCd:0,walkPh:0,squash:0,guardOn:false,ifr:0,pose:'idle',poseT:0,slashHitDone:false};}
+function newBoss(){return{x:820,y:GROUND,vx:0,vy:0,dir:-1,state:'idle',stateT:0,pose:'idle',poseT:0,walkPh:0,cd:{oh:0,sw:0,dash:0,leap:0,spin:0},lastAtk:'',atkT:0,stuck:false,pullT:0,stagger:0,hitDone:false,airY:0};}
+var player=newPlayer(),boss=newBoss();
+function distPB(){return Math.abs(boss.x-player.x);}
+function impactX(){return boss.x+boss.dir*OVERHEAD_REACH;}
 
-    /* ---------------- state ---------------- */
-    var mode = 'title'; // title | tut | mixed | serious | over
-    var overFrom = 'mixed';
-    var hitstop = 0, shake = 0, timeNow = 0;
-    var particles = [], ghosts = [], floaters = [], shockwaves = [];
-    var cam = { s:1, tx:480, ty:330, ts:1, x:480, y:330 };
-    var dialogueT = 0;
+function burst(x,y,color,n,spd){for(var i=0;i<n;i++){var a=Math.random()*Math.PI*2,s=(0.3+Math.random()*0.7)*(spd||160);particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:0.5+Math.random()*0.4,t:0,color:color,r:2+Math.random()*3,grav:500});}}
+function dust(x,y,n,spread){for(var i=0;i<n;i++){particles.push({x:x+(Math.random()-0.5)*(spread||30),y:y-2,vx:(Math.random()-0.5)*140,vy:-15-Math.random()*55,life:0.6+Math.random()*0.6,t:0,color:'rgba(195,175,145,0.5)',r:3+Math.random()*5,grav:-30});}}
+function sparks(x,y,n){for(var i=0;i<(n||16);i++){var a=Math.random()*Math.PI*2,s=200+Math.random()*300;particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.2+Math.random()*0.18,t:0,color:'#ffe9a3',r:1.6,grav:300});}}
+function addFloater(text,color,x,y){floaters.push({text:text,color:color,x:x,y:y,t:0});}
+function showDialogue(text,dur){var el=document.getElementById('dialogue');el.textContent=text;el.hidden=false;dialogueT=dur||2.2;}
+function hideDialogue(){document.getElementById('dialogue').hidden=true;dialogueT=0;}
+function updateHUD(){
+  var pips=document.getElementById('pips');pips.innerHTML='';
+  for(var i=0;i<5;i++){var d=document.createElement('div');d.className='pip'+(i<player.hp?'':' off');pips.appendChild(d);}
+  document.getElementById('guardfill').style.width=Math.max(0,player.guard)+'%';
+  var bd=document.getElementById('bossdots');bd.innerHTML='';
+  for(var j=0;j<9;j++){var b=document.createElement('div');b.className='bdot'+(j<bossDamage?' on':'');bd.appendChild(b);}
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function easeOut(t){return 1-Math.pow(1-t,3);}
+function easeIn(t){return t*t*t;}
+function smooth(t){return t*t*(3-2*t);}
 
-    var player, boss;
-    function newPlayer(){
-      return {
-        x:300, y:FLOOR_Y - 46, w:30, h:46, vx:0, vy:0, face:1, onGround:true,
-        hp:5, guard:100, guarding:false, brokenT:0,
-        stepT:0, stepCD:0, stepDir:1, slashT:0, slashCD:0, swingHit:false,
-        counterT:0, counterCD:0, hurtT:0, stunT:0, coyote:0, jbuf:0, animT:0, dead:false,
-        runPhase:0, squashT:0
-      };
-    }
-    function newBoss(){
-      return {
-        x:520, y:FLOOR_Y - 164, w:112, h:164, face:-1,
-        state:'idle', t:1, dmg:0, flashT:0, serious:false,
-        pose:{ weapon:-0.5, lean:0, crouch:0 }, poseT:{ weapon:-0.5, lean:0, crouch:0 },
-        cdOver:0, cdSweep:0, lastAtk:'', hitDone:false,
-        dir:-1, vy:0, targetX:0, airPhase:'', atkCycle:0,
-        walkPhase:0, moving:false, squashT:0, _px:520
-      };
-    }
-    player = newPlayer(); boss = newBoss();
+// ================= poses =================
+// pose params: cr=crouch, ln=lean(forward+), sa=sword-arm angle(rad, 0=forward, -up), sw=sword angle rel. arm,
+// fa=front-arm angle, ff=front foot offset x, bf=back foot offset x, fk=front knee bend, bk=back knee bend, ht=head tilt
+function P(cr,ln,sa,sw,fa,ff,bf,fk,bk,ht){return{cr:cr,ln:ln,sa:sa,sw:sw,fa:fa,ff:ff,bf:bf,fk:fk,bk:bk,ht:ht||0};}
+var POSES={
+  idle:      P(0.08,0.05, 0.55,0.25, 0.75, 12,-12, 0.25,0.2, 0),
+  walkA:     P(0.1,0.12, 0.6,0.3, 0.9, 20,-18, 0.35,0.15, 0),
+  walkB:     P(0.12,0.12, 0.5,0.2, 0.6, -16,18, 0.15,0.35, 0),
+  step:      P(0.3,0.35, 0.9,0.5, 1.1, 26,-24, 0.5,0.1, 0),
+  jump:      P(0.05,-0.05, 0.2,0.1, -0.4, 14,-10, 0.7,0.6, 0),
+  fall:      P(0.1,0.1, 0.4,0.2, 0.2, 16,-14, 0.4,0.3, 0),
+  slash:     P(0.22,0.4, -0.5,-1.5, 1.0, 24,-20, 0.55,0.1, 0.1),
+  guard:     P(0.25,0.15, -0.35,-1.2, 0.4, 16,-16, 0.4,0.25, 0),
+  counter:   P(0.2,0.1, -0.9,-0.9, 0.5, 14,-14, 0.4,0.25, 0),
+  parryHit:  P(0.15,0.3, -1.5,-0.4, 0.6, 18,-16, 0.45,0.2, 0),
+  hurt:      P(0.2,-0.35, 1.1,0.6, 1.2, -8,-18, 0.3,0.3, -0.2),
+  down:      P(0.85,-0.2, 1.3,0.8, 1.4, 8,-10, 0.9,0.9, -0.4),
+  ohWindup:  P(0.28,-0.18, -2.35,-0.5, 0.9, -14,16, 0.2,0.5, -0.15),
+  ohSwing:   P(0.42,0.55, 0.85,0.55, 1.2, 30,-26, 0.6,0.08, 0.2),
+  ohStuck:   P(0.45,0.5, 1.0,0.75, 1.0, 28,-24, 0.6,0.1, 0.25),
+  ohPull:    P(0.3,-0.3, 0.7,0.6, 0.7, 24,-28, 0.5,0.35, -0.1),
+  swWindup:  P(0.55,0.2, 1.5,0.9, 0.5, 18,-20, 0.7,0.3, 0.1),
+  swSwing:   P(0.5,0.45, 0.15,0.05, 1.1, 26,-22, 0.6,0.15, 0.15),
+  stagger:   P(0.3,-0.4, -1.8,-0.6, 1.3, -16,-20, 0.35,0.35, -0.25),
+  dash:      P(0.35,0.6, 0.1,0.0, 1.2, 28,-26, 0.6,0.1, 0.15),
+  leap:      P(0.1,-0.1, -2.2,-0.4, 0.4, 12,-12, 0.6,0.5, -0.1),
+  spin:      P(0.3,0.2, 0.0,0.0, 0.8, 20,-20, 0.5,0.3, 0),
+  seriousIdle:P(0.18,0.2, 0.35,0.15, 0.7, 14,-14, 0.3,0.25, 0.05)
+};
+function lerpPose(a,b,t){var o={};for(var k in a)o[k]=lerp(a[k],b[k],t);return o;}
+function poseOf(ch){
+  var cur=POSES[ch.pose]||POSES.idle;
+  var prev=POSES[ch.prevPose||ch.pose]||cur;
+  var t=clamp(ch.poseT/0.14,0,1);
+  var p=lerpPose(prev,cur,smooth(t));
+  // breathing / idle life
+  var br=Math.sin(time*2.1+(ch===boss?1.3:0))*0.02;
+  p.cr+=br;
+  if(ch.state==='walk'||ch.state==='enter'||ch.state==='approach'){
+    var w=Math.sin(ch.walkPh)*0.5+0.5;
+    var wp=lerpPose(POSES.walkA,POSES.walkB,w);
+    wp.sa=p.sa;wp.sw=p.sw;wp.fa=p.fa;
+    return wp;
+  }
+  return p;
+}
+function setPose(ch,name){if(ch.pose!==name){ch.prevPose=ch.pose;ch.pose=name;ch.poseT=0;}}
 
-    function playerCx(){ return player.x + player.w / 2; }
-    function bossCx(){ return boss.x + boss.w / 2; }
-    function rectsOverlap(a, b){ return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
-    function burst(x, y, color, n, spd){
-      for (var i = 0; i < n; i++){
-        var a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.7) * (spd || 260);
-        particles.push({ x:x, y:y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, life:0.28 + Math.random() * 0.22, t:0, color:color, size:2 + Math.random() * 3 });
-      }
-    }
-    function addFloater(text, color, x, y){
-      /* 文字表示はボタン名のみのため、フローター文字は出さない */
-    }
-    function showDialogue(text, dur){
-      /* 文字表示はボタン名のみのため、セリフ文字は出さない */
-    }
-    function hideDialogue(){ document.getElementById('dialogue').hidden = true; dialogueT = 0; }
+// two-bone leg: knee bends toward facing for front leg; back leg knee stays behind hip line (natural lunge)
+function legJoints(hx,hy,fx,fy,L1,L2,bend,dir){
+  var dx=fx-hx,dy=fy-hy,d=Math.sqrt(dx*dx+dy*dy);
+  var maxd=(L1+L2)*0.999; if(d>maxd){dx*=maxd/d;dy*=maxd/d;d=maxd;}
+  var a=(L1*L1-L2*L2+d*d)/(2*d); var h=Math.sqrt(Math.max(0,L1*L1-a*a));
+  var ux=dx/d,uy=dy/d;
+  // perpendicular pointing toward facing side (knee forward)
+  var px=-uy*dir, py=ux*dir;
+  if(py<0){px=-px;py=-py;} // knee should not go above hip-foot line much; keep knee forward-down
+  return{x:hx+ux*a+px*h*bend, y:hy+uy*a+py*h*bend};
+}
+function drawFigure(ch,isBoss){
+  var p=poseOf(ch);
+  var Hgt=isBoss?104:74;
+  var dir=ch.dir;
+  var scale=Hgt/74;
+  var legL1=20*scale,legL2=20*scale,torso=26*scale,headR=8.5*scale;
+  var squashY=1-(ch.squash||0)*0.18;
+  var groundY=ch.y-(ch.airY||0);
+  var hipY=groundY-(legL1+legL2)*0.92*squashY+p.cr*10*scale;
+  var hipX=ch.x;
+  var shX=hipX+dir*p.ln*14*scale, shY=hipY-torso*squashY;
+  var headX=shX+dir*(3+p.ht*6)*scale, headY=shY-headR-3*scale;
+  // feet
+  var ffX=hipX+dir*p.ff*scale, bfX=hipX+dir*p.bf*scale;
+  var footY=groundY;
+  if(ch.airY>0||ch.state==='jump'||ch.state==='fall'){footY=groundY+6*scale;}
+  var fk=legJoints(hipX,hipY,ffX,footY,legL1,legL2,0.55+p.fk*0.5,dir);
+  var bk=legJoints(hipX,hipY,bfX,footY,legL1,legL2,0.3+p.bk*0.4,dir);
+  // sword arm: shoulder -> elbow -> hand; sword from hand at angle sa+sw
+  var armL1=13*scale,armL2=12*scale;
+  var sa=p.sa;
+  var ex=shX+Math.cos(sa)*armL1*dir, ey=shY+Math.sin(sa)*armL1;
+  var hx=ex+Math.cos(sa+p.sw*0.6)*armL2*dir, hy=ey+Math.sin(sa+p.sw*0.6)*armL2;
+  var swordAng=sa+p.sw;
+  var bladeLen=(isBoss?64:46)*scale;
+  var tipX=hx+Math.cos(swordAng)*bladeLen*dir, tipY=hy+Math.sin(swordAng)*bladeLen;
+  ch._hand={x:hx,y:hy};ch._tip={x:tipX,y:tipY};ch._swordAng=swordAng;
+  // free arm
+  var fa=p.fa;
+  var fex=shX+Math.cos(fa)*armL1*dir, fey=shY+Math.sin(fa)*armL1;
+  var fhx=fex+Math.cos(fa+0.5)*armL2*dir, fhy=fey+Math.sin(fa+0.5)*armL2;
 
-    /* ---------------- HUD ---------------- */
-    var heartsEl = document.getElementById('hearts');
-    (function(){ for (var i = 0; i < 5; i++){ var s = document.createElement('span'); s.className = 'pip'; heartsEl.appendChild(s); } })();
-    var dotsEl = document.getElementById('bossDots');
-    (function(){ for (var i = 0; i < 9; i++){ var s = document.createElement('span'); s.className = 'bdot'; dotsEl.appendChild(s); } })();
-    function updateHUD(){
-      var pips = heartsEl.children;
-      for (var i = 0; i < pips.length; i++) pips[i].classList.toggle('off', i >= player.hp);
-      var gf = document.getElementById('guardFill');
-      gf.style.width = Math.max(0, player.guard) + '%';
-      gf.classList.toggle('low', player.guard < 34);
-      var dots = dotsEl.children;
-      for (var j = 0; j < dots.length; j++){
-        dots[j].classList.toggle('on', j < boss.dmg);
-        dots[j].classList.toggle('counter', false);
-      }
-      var bar = document.getElementById('bossbar');
-      bar.classList.toggle('serious', !!boss.serious);
-    }
-    function setObjective(badge, badgeCls, title, text){
-      /* 文字表示はボタン名のみのため、場面名・説明文は出さない */
-    }
+  var bodyCol=isBoss?(serious?'#2a1c26':'#232a3d'):'#f2ead8';
+  var limbCol=isBoss?'#39415c':'#e6dcc4';
+  var edge=isBoss?'rgba(255,255,255,0.85)':'rgba(30,30,40,0.25)';
+  ctx.lineCap='round';ctx.lineJoin='round';
+  function limb(x1,y1,x2,y2,x3,y3,w,col){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.stroke();}
+  // back leg, back arm (darker)
+  limb(hipX,hipY,bk.x,bk.y,bfX,footY,5.2*scale,isBoss?'#2b3249':'#cfc3a6');
+  limb(shX,shY,fex,fey,fhx,fhy,4.4*scale,isBoss?'#2b3249':'#cfc3a6');
+  // torso
+  ctx.strokeStyle=bodyCol;ctx.lineWidth=9*scale;ctx.beginPath();ctx.moveTo(hipX,hipY);ctx.lineTo(shX,shY);ctx.stroke();
+  ctx.strokeStyle=edge;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hipX,hipY);ctx.lineTo(shX,shY);ctx.stroke();
+  // front leg
+  limb(hipX,hipY,fk.x,fk.y,ffX,footY,5.6*scale,limbCol);
+  // head
+  ctx.fillStyle=bodyCol;ctx.beginPath();ctx.arc(headX,headY,headR,0,6.29);ctx.fill();
+  ctx.strokeStyle=edge;ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle=isBoss?(serious?'#ff5d5d':'#ffd166'):'#2a2f42';
+  ctx.beginPath();ctx.arc(headX+dir*headR*0.45,headY-1,1.7*scale,0,6.29);ctx.fill();
+  // sword arm
+  limb(shX,shY,ex,ey,hx,hy,4.8*scale,limbCol);
+  // sword
+  var guardLen=7*scale;
+  var gx1=hx-Math.cos(swordAng+Math.PI/2)*guardLen*dir, gy1=hy-Math.sin(swordAng+Math.PI/2)*guardLen;
+  var gx2=hx+Math.cos(swordAng+Math.PI/2)*guardLen*dir, gy2=hy+Math.sin(swordAng+Math.PI/2)*guardLen;
+  ctx.strokeStyle='#c9a227';ctx.lineWidth=3*scale;ctx.beginPath();ctx.moveTo(gx1,gy1);ctx.lineTo(gx2,gy2);ctx.stroke();
+  ctx.strokeStyle='#f5f7ff';ctx.lineWidth=3.4*scale;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tipX,tipY);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tipX,tipY);ctx.stroke();
+  // trail recording during swings
+  if(ch._trailOn){trails.push({x1:hx,y1:hy,x2:tipX,y2:tipY,t:0,life:0.16,boss:isBoss});}
+}
 
-    /* ============================================================
-       個別フェーズ ― 止まった場面で対処を1つずつ体験する
-       間違った入力では場面は動かず、被弾もしない
-       ============================================================ */
-    var tut = { scene:0, stage:'wait', t:0, sub:0, wrongT:0, guardAnimFrom:0, guardAnimTo:0 };
-    var SCENES = [
-      { badge:'場面 1 / 5', title:'振り下ろし ― ステップで避けて、斬る',
-        text:'大きく振りかぶった武器は、前に振り下ろされる。<b>ステップ（Shift / L）</b>で横へ出て避けよう。ステップに無敵時間はない。位置で避けること。避けたあと、地面に刺さって止まった敵を<b>斬撃（J）</b>で斬ろう。' },
-      { badge:'場面 2 / 5', title:'横薙ぎ ― ジャンプで越える',
-        text:'武器を低く引いたら、地面すれすれの横薙ぎ。しゃがんでも当たる高さだ。<b>ジャンプ（Space）</b>で越えよう。ボタン表示はプレイヤーの近くに出る。' },
-      { badge:'場面 3 / 5', title:'ガード成功 ― 間に合わない時は受ける',
-        text:'もう振り下ろしている最中だ。ステップでは間に合わない。こういう場面では<b>ガード（K 長押し）</b>で受ける。ガード耐久が減るのを見ていよう。' },
-      { badge:'場面 4 / 5', title:'ガードブレイク ― 受け続けると割れる',
-        text:'耐久が減ったままだ。もう一度来る。また<b>ガード（K 長押し）</b>すればいいはず――本当にそうか、試してみよう。' },
-      { badge:'場面 5 / 5', title:'カウンター ― 引きつけて、合わせる',
-        text:'振り下ろしが当たる直前まで引きつけてある。ここで<b>カウンター（U）</b>。成功すれば大ダメージに加えて、ブレイクで減ったガード耐久が戻るのも見えるはずだ。' }
-    ];
-    function setupScene(i){
-      // 場面は「止まった絵」から始めない。ボスが歩いて間合いに入り、
-      // そぶりを見せてから止まる（enter → windup → wait → anim）。
-      tut.scene = i; tut.stage = 'enter'; tut.t = 0; tut.sub = 0; tut.wrongT = 0;
-      particles = []; shockwaves = []; ghosts = [];
-      player.x = 308; player.y = FLOOR_Y - player.h; player.vx = 0; player.vy = 0;
-      player.face = 1; player.guarding = false; player.slashT = 0; player.counterT = 0; player.stepT = 0; player.brokenT = 0; player.stunT = 0;
-      player.onGround = true; player.squashT = 0;
-      boss.x = 684; boss.y = FLOOR_Y - boss.h; boss.face = -1; boss.state = 'tut'; boss.flashT = 0;
-      boss.moving = true; boss._px = boss.x;
-      if (i === 0){ player.hp = 5; player.guard = 100; }
-      if (i === 2){ player.guard = 62; }
-      boss.pose.weapon = -0.5; boss.pose.lean = 0; boss.pose.crouch = 0.02;
-      boss.poseT.weapon = boss.pose.weapon; boss.poseT.lean = boss.pose.lean; boss.poseT.crouch = boss.pose.crouch;
-      cam.ts = 1.0; cam.tx = 480; cam.ty = 330;
-      var sc = SCENES[i];
-      setObjective(sc.badge, '', sc.title, sc.text);
-      updateHUD();
-    }
-    /* 予備動作のキーフレーム: [進行度, 武器角, 前傾, しゃがみ, (任意)イージング]
-       振り上げは「少し沈んでから高く上げる」、振り下ろし側は加速させる */
-    var WINDUP = [
-      { dur:0.80, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.18,-0.24,0.03,0.08],[1,-2.35,-0.14,0.10]] },
-      { dur:0.78, sfx:'teleSweep', keys:[[0,-0.5,0,0.02],[0.25,-0.02,0.02,0.13],[1,2.0,0.06,0.30]] },
-      { dur:0.72, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.15,-0.28,0.02,0.05],[0.62,-2.35,-0.14,0.10],[1,-1.15,0.10,0.16,'in']] },
-      { dur:0.72, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.15,-0.28,0.02,0.05],[0.62,-2.35,-0.14,0.10],[1,-1.15,0.10,0.16,'in']] },
-      { dur:0.76, sfx:'teleOver',  keys:[[0,-0.5,0,0.02],[0.15,-0.28,0.02,0.05],[0.60,-2.35,-0.14,0.10],[1,-0.55,0.22,0.22,'in']] }
-    ];
-    function applyWindupKeys(keys, u){
-      for (var i = 0; i < keys.length - 1; i++){
-        var a = keys[i], c = keys[i + 1];
-        if (u <= c[0] || i === keys.length - 2){
-          var span = (c[0] - a[0]) || 1;
-          var lu = Math.max(0, Math.min(1, (u - a[0]) / span));
-          var e = (c[4] === 'in') ? lu * lu * lu : 1 - Math.pow(1 - lu, 3);
-          boss.pose.weapon = a[1] + (c[1] - a[1]) * e;
-          boss.pose.lean   = a[2] + (c[2] - a[2]) * e;
-          boss.pose.crouch = a[3] + (c[3] - a[3]) * e;
-          return;
-        }
-      }
-    }
-    function tutWrong(){
-      if (tut.wrongT <= 0){ tut.wrongT = 0.5; SFX.wrong(); }
-    }
-    function tutSuccess(msg){
-      tut.stage = 'pause'; tut.t = 0;
-      SFX.success();
-      addFloater(msg, '#8ce99a', 480, 128);
-    }
-    function nextScene(){
-      if (tut.scene >= 4){ startTransition(); return; }
-      setupScene(tut.scene + 1);
-    }
+// ================= combat helpers =================
+function bossTakeDamage(n,isCounter){
+  bossDamage+=n;
+  addFloater('-'+n, isCounter?'#ffd166':'#ffffff', boss.x, boss.y-130);
+  burst(boss.x,boss.y-60,'#ffd9d9',isCounter?18:10,200);
+  updateHUD();
+  if(mode==='mixed'&&bossDamage>=9&&!serious){enterSerious();}
+}
+function playerTakeHit(dmg){
+  if(player.ifr>0||mode==='defeat')return;
+  player.hp-=dmg;player.ifr=0.9;player.state='hurt';player.stateT=0;setPose(player,'hurt');
+  player.vx=(player.x<boss.x?-1:1)*220;
+  addFloater('-'+dmg,'#ff8f8f',player.x,player.y-95);
+  burst(player.x,player.y-45,'#ffb3b3',12,180);shake=Math.max(shake,5);hitstop=Math.max(hitstop,0.05);
+  SFX.hurt();updateHUD();
+  if(player.hp<=0)diePlayer();
+}
+function diePlayer(){
+  mode='defeat';setPose(player,'down');player.state='down';
+  showOverlay('倒れた',[{label:'再挑戦',fn:function(){retryMixed();}},{label:'最初から',sub:true,fn:function(){startGame();}}]);
+}
+function showOverlay(title,btns){
+  var ov=document.getElementById('overlay');ov.style.display='flex';
+  document.getElementById('ovTitle').textContent=title;
+  var row=document.getElementById('ovBtns');row.innerHTML='';
+  btns.forEach(function(b){var btn=document.createElement('button');btn.className='btn'+(b.sub?' sub':'');btn.textContent=b.label;btn.addEventListener('click',function(){ensureAudio();b.fn();});row.appendChild(btn);});
+}
+function hideOverlay(){document.getElementById('overlay').style.display='none';}
 
-    function updateTut(dt){
-      tut.t += dt;
-      if (tut.wrongT > 0) tut.wrongT -= dt;
-      var p = player, b = boss;
-
-      if (tut.stage === 'enter'){
-        // ボスが歩いて間合いに入る。プレイヤーは呼吸しながら待つ
-        var eu = Math.min(1, tut.t / 0.65);
-        var ee = 1 - Math.pow(1 - eu, 3);
-        b.x = 684 + (512 - 684) * ee;
-        b.moving = eu < 1;
-        if (eu >= 1){
-          tut.stage = 'windup'; tut.t = 0;
-          if (WINDUP[tut.scene].sfx === 'teleSweep') SFX.teleSweep(); else SFX.teleOver();
-        }
-        return;
-      }
-      if (tut.stage === 'windup'){
-        // 攻撃のそぶりを実際に動いて見せる。振り上げ切った瞬間に寄って止まる
-        var w = WINDUP[tut.scene];
-        var wu = Math.min(1, tut.t / w.dur);
-        applyWindupKeys(w.keys, wu);
-        cam.ts = 1.16; cam.tx = 466; cam.ty = 332;
-        if (wu >= 1){
-          tut.stage = 'wait'; tut.t = 0;
-          cam.ts = 1.5; cam.tx = 452; cam.ty = 336;
-        }
-        return;
-      }
-
-      if (tut.stage === 'wait'){
-        var k = anyPressed();
-        if (tut.scene === 0){
-          if (pressed('step')){ tut.stage = 'anim'; tut.t = 0; tut.sub = 0; doPlayerStep(); if (!act.left && !act.right) player.stepDir = -1; SFX.step(); }
-          else if (k && k !== 'left' && k !== 'right') tutWrong();
-        } else if (tut.scene === 1){
-          if (pressed('jump')){ tut.stage = 'anim'; tut.t = 0; p.vy = -960; p.onGround = false; SFX.jump(); }
-          else if (k && k !== 'left' && k !== 'right') tutWrong();
-        } else if (tut.scene === 2){
-          if (act.guard){ tut.stage = 'anim'; tut.t = 0; tut.guardAnimFrom = p.guard; tut.guardAnimTo = 24; p.guarding = true; }
-          else if (k) tutWrong();
-        } else if (tut.scene === 3){
-          if (act.guard){ tut.stage = 'anim'; tut.t = 0; p.guarding = true; }
-          else if (k) tutWrong();
-        } else if (tut.scene === 4){
-          if (pressed('counter')){ tut.stage = 'anim'; tut.t = 0; p.counterT = 0.3; }
-          else if (k && k !== 'left' && k !== 'right') tutWrong();
-        }
-        return;
-      }
-
-      if (tut.stage === 'pause'){
-        if (tut.scene === 0){
-          // 斬られたあと、地面に刺さった武器を引き抜いて構え直す
-          var pu = Math.min(1, tut.t / 0.45);
-          var pe = 1 - Math.pow(1 - pu, 3);
-          b.pose.weapon = 0.62 + (-1.3 - 0.62) * pe;
-          b.pose.lean = 0.28 + (0 - 0.28) * pe;
-          b.pose.crouch = 0.38 + (0.04 - 0.38) * pe;
-        }
-        if (tut.t > 1.05) nextScene();
-        return;
-      }
-
-      /* ---- anim ---- */
-      if (tut.scene === 0){
-        // プレイヤーのステップ移動
-        if (p.stepT > 0){
-          p.stepT -= dt; p.x += p.stepDir * 1080 * dt;
-          ghosts.push({ x:p.x, y:p.y, face:p.face, t:0, life:0.16, boss:false });
-        }
-        p.x = Math.max(20, Math.min(VW - 60, p.x));
-        if (tut.t < 0.13){
-          var pr = tut.t / 0.13;
-          b.pose.weapon = -2.35 + (0.62 - (-2.35)) * pr * pr * pr;
-          b.pose.lean = -0.14 + 0.42 * pr; b.pose.crouch = 0.10 + 0.28 * pr;
-          if (tut.sub === 0 && pr > 0.85){ tut.sub = 1; SFX.stuck(); shake = Math.max(shake, reducedMotion ? 0 : 5); burst(bossCx() - 78, FLOOR_Y, '#9aa0b4', 12, 200); }
-        } else if (tut.sub < 2){
-          tut.sub = 2; tut.stage = 'waitSlash'; tut.t = 0;
-          setObjective('場面 1 / 5 ― 斬る', '', '武器が刺さって、敵が止まった', '敵意を持って振り下ろしてきた敵が、武器を地面に刺して止まっている。そして自分は武器を持っている。<b>斬撃（J）</b>の表示は敵の近くに出る。今なら斬れる。');
-        }
-      }
-      else if (tut.scene === 1){
-        // ジャンプ物理
-        p.vy += GRAV * dt; p.y += p.vy * dt;
-        if (p.y + p.h >= FLOOR_Y){ p.y = FLOOR_Y - p.h; p.vy = 0; p.onGround = true; }
-        if (tut.t > 0.08 && tut.t < 0.28){
-          var pr2 = (tut.t - 0.08) / 0.20;
-          b.pose.weapon = 2.0 + (-0.55 - 2.0) * pr2 * pr2;
-          b.pose.lean = 0.06 + 0.16 * pr2;
-          if (tut.sub === 0){ tut.sub = 1; SFX.sweep(); }
-        }
-        if (tut.t > 0.5 && p.onGround) tutSuccess('越えた！ ― 横薙ぎはジャンプで対処できる');
-      }
-      else if (tut.scene === 2){
-        p.guarding = act.guard || tut.t < 0.5;
-        if (tut.t < 0.14){
-          var pr3 = tut.t / 0.14;
-          b.pose.weapon = -1.15 + (0.62 - (-1.15)) * pr3 * pr3 * pr3;
-          b.pose.lean = 0.10 + 0.2 * pr3; b.pose.crouch = 0.16 + 0.2 * pr3;
-          p.guard = tut.guardAnimFrom + (tut.guardAnimTo - tut.guardAnimFrom) * pr3;
-          if (tut.sub === 0 && pr3 > 0.8){
-            tut.sub = 1; SFX.guard(); shake = Math.max(shake, reducedMotion ? 0 : 3);
-            burst(playerCx() + 24, p.y + 16, '#4dd8e6', 10, 220);
-            p.x -= 14;
-          }
-        } else if (tut.sub < 2){
-          tut.sub = 2; updateHUD();
-          tutSuccess('受けた！ ― ガード耐久 ' + Math.round(tut.guardAnimFrom) + ' → ' + Math.round(p.guard) + '（時間でゆっくり回復する）');
-        }
-        if (tut.stage === 'pause') p.guarding = false;
-      }
-      else if (tut.scene === 3){
-        p.guarding = act.guard && tut.sub === 0;
-        if (tut.sub === 0 && tut.t < 0.14){
-          var pr4 = tut.t / 0.14;
-          b.pose.weapon = -1.15 + (0.62 - (-1.15)) * pr4 * pr4 * pr4;
-          p.guard = 24 * (1 - pr4);
-          if (pr4 > 0.8){
-            tut.sub = 1; tut.t = 0; p.guard = 0; p.guarding = false; p.brokenT = 1.4;
-            SFX.guardBreak(); shake = Math.max(shake, reducedMotion ? 0 : 6);
-            burst(playerCx() + 22, p.y + 14, '#ff6b6b', 18, 300);
-            addFloater('ガードブレイク！', '#ff6b6b', playerCx(), p.y - 26);
-            updateHUD();
-          }
-        } else if (tut.sub === 1){
-          // 専用大技：大きく振りかぶり直して叩きつける（避けられない罰）
-          if (tut.t < 0.28){
-            var pr5 = tut.t / 0.28;
-            var pe5 = 1 - Math.pow(1 - pr5, 2);
-            b.pose.weapon = 0.62 + (-2.5 - 0.62) * pe5;
-            b.pose.lean = 0.3 - 0.44 * pe5; b.pose.crouch = 0.36 - 0.24 * pe5;
-          } else if (tut.t < 0.38){
-            var pr6 = (tut.t - 0.28) / 0.10;
-            b.pose.weapon = -2.5 + (0.7 - (-2.5)) * pr6 * pr6;
-            b.pose.lean = -0.14 + 0.5 * pr6; b.pose.crouch = 0.12 + 0.3 * pr6;
-          } else {
-            tut.sub = 2; tut.t = 0;
-            p.hp = Math.max(0, p.hp - 2); p.hurtT = 0.6; p.x -= 46; p.brokenT = 0;
-            SFX.bigHit(); SFX.hurt(); shake = Math.max(shake, reducedMotion ? 0 : 9);
-            burst(playerCx(), p.y + 20, '#ff6b6b', 20, 320);
-            updateHUD();
-            addFloater('大技 ― 2ダメージ', '#ff6b6b', playerCx(), p.y - 26);
-          }
-        } else if (tut.sub === 2 && tut.t > 0.85){
-          tutSuccess('受け続けると割れる。ガードは「使う場面を選ぶ」対処だ');
-        }
-      }
-      else if (tut.scene === 4){
-        if (p.counterT > 0) p.counterT -= dt;
-        if (tut.sub === 0){
-          // 武器が触れる瞬間にカウンターが合う
-          tut.sub = 1; tut.t = 0;
-          SFX.counter(); hitstop = Math.max(hitstop, 0.10);
-          shake = Math.max(shake, reducedMotion ? 0 : 4);
-          b.flashT = 0.25;
-          burst(playerCx() + 30, p.y + 10, '#4dd8e6', 22, 360);
-          burst(bossCx() - 50, b.y + 60, '#ffffff', 14, 300);
-          addFloater('カウンター成功 ― 3ダメージ！', '#4dd8e6', bossCx(), b.y - 18);
-          tut.guardAnimFrom = p.guard; tut.guardAnimTo = 88;
-        }
-        if (tut.t < 0.7){
-          var pr7 = Math.min(1, tut.t / 0.7);
-          p.guard = tut.guardAnimFrom + (tut.guardAnimTo - tut.guardAnimFrom) * pr7;
-          b.x += 170 * dt; // 怯んで後ろへ
-          b.pose.weapon = -0.55 + 0.9 * pr7; b.pose.lean = 0.22 - 0.3 * pr7;
-          if (tut.t > 0.35 && tut.sub === 1){ tut.sub = 2; updateHUD(); }
-        } else if (tut.sub === 2){
-          tut.sub = 3;
-          tutSuccess('耐久も戻った（' + Math.round(tut.guardAnimFrom) + ' → ' + Math.round(p.guard) + '）。引きつける対処は、最も報われる');
-        }
-      }
-    }
-    // 場面1の後半：刺さった敵を斬る入力待ち
-    function updateTutWaitSlash(dt){
-      // 武器が地面に刺さって抜けず、ボスが揺らしてもがいている
-      boss.pose.weapon = 0.62 + Math.sin(timeNow * 24) * 0.02;
-      boss.pose.lean = 0.28 + Math.sin(timeNow * 12) * 0.025;
-      boss.pose.crouch = 0.38 + Math.sin(timeNow * 12 + 1) * 0.015;
-      if (pressed('slash')){
-        player.slashT = 0.12; SFX.slash(); SFX.hit();
-        boss.flashT = 0.2; hitstop = Math.max(hitstop, 0.05);
-        burst(bossCx() - 40, player.y + 14, '#ffffff', 14, 300);
-        addFloater('斬れた！ ― 避けた先に反撃がある', '#ffe9a8', bossCx(), boss.y - 16);
-        tutSuccess('避ける → 斬る。最初の1段、昇った');
-      } else {
-        var k = anyPressed();
-        if (k && k !== 'left' && k !== 'right') tutWrong();
-      }
-    }
-
-    /* ---- 混合フェーズへの移行 ---- */
-    var transT = -1;
-    function startTransition(){
-      mode = 'transition'; transT = 0;
-      player.guarding = false;
-      showDialogue('騎士「……ほう。受けて、割れて、それでも合わせに来るか」', 3.0);
-      setObjective('移行', 'mixed', '場面は、もう止まらない', 'カウンターで崩した騎士が構えを変える。カメラが引く。これより先はリアルタイムだ。覚えた対処を、見切って選び直すこと。');
-    }
-    function updateTransition(dt){
-      transT += dt;
-      cam.ts = 1.0; cam.tx = 480; cam.ty = 330;
-      boss.poseT.weapon = -0.9; boss.poseT.lean = -0.05; boss.poseT.crouch = 0.18;
-      if (transT > 1.5 && transT <= 1.6) showDialogue('騎士「では、ここからは本気で相手をしよう」', 2.6);
-      if (transT > 3.0){
-        hideDialogue();
-        startMixed();
-      }
-    }
-    function startMixed(){
-      mode = 'mixed'; transT = -1;
-      player = newPlayer(); player.x = 170;
-      boss = newBoss(); boss.x = 640; boss.state = 'idle'; boss.t = 0.8;
-      particles = []; shockwaves = []; ghosts = []; floaters = [];
-      cam.ts = 1.0; cam.tx = 480; cam.ty = 330;
-      document.getElementById('ovDeath').hidden = true;
-      setObjective('混合フェーズ', 'mixed', '見切って、対処を選ぶ', '振り下ろし（琥珀）と横薙ぎ（水色）を混ぜて来る。ステップ／ジャンプ／ガード／カウンターから、その攻撃への対処を選ぶこと。ボスに<b>9ダメージ</b>で本気モードに入る。敗れたら混合フェーズから再挑戦。');
-      showDialogue('騎士「来い。覚えたことを、試させてもらう」', 2.4);
-      updateHUD();
-    }
-    function retryMixed(){
-      ensureAudio();
-      startMixed();
-    }
-
-    /* ============================================================
-       混合フェーズ／本気モード ― リアルタイム戦闘
-       ============================================================ */
-    function doPlayerStep(){
-      var dir = (act.left ? -1 : 0) + (act.right ? 1 : 0);
-      player.stepDir = dir !== 0 ? dir : player.face;
-      player.face = player.stepDir;
-      player.stepT = 0.13; player.stepCD = 0.34;
-    }
-    function slashRect(){
-      return { x: player.face > 0 ? player.x + player.w - 4 : player.x - 60, y: player.y - 10, w: 64, h: 62 };
-    }
-
-    function bossTakeDamage(n, isCounter){
-      boss.flashT = 0.14;
-      hitstop = Math.max(hitstop, isCounter ? 0.09 : 0.04);
-      shake = Math.max(shake, reducedMotion ? 0 : (isCounter ? 5 : 3));
-      burst(bossCx() - boss.face * 30, player.y + 16, '#ffffff', isCounter ? 20 : 11, 320);
-      SFX.hit();
-      if (boss.serious){
-        addFloater('-' + n, '#ffb3c9', bossCx(), boss.y - 14);
-        if (isCounter){ boss.state = 's_stagger'; boss.t = 0.9; boss.hitDone = true; }
-        return;
-      }
-      boss.dmg = Math.min(9, boss.dmg + n);
-      updateHUD();
-      if (boss.dmg >= 9){ enterSerious(); return; }
-      if (isCounter){ boss.state = 'stagger'; boss.t = 0.95; boss.hitDone = true; }
-    }
-
-    function playerTakeHit(dmg, srcName){
-      if (player.hurtT > 0 || mode === 'over') return;
-      player.hp -= dmg;
-      player.hurtT = 0.95; player.guarding = false;
-      var dir = playerCx() < bossCx() ? -1 : 1;
-      player.vx = dir * 380; player.vy = -260; player.onGround = false;
-      shake = Math.max(shake, reducedMotion ? 0 : 6);
-      burst(playerCx(), player.y + 20, '#ff6b6b', 12, 250);
-      SFX.hurt();
-      updateHUD();
-      if (player.hp <= 0) diePlayer();
-    }
-    function diePlayer(){
-      mode = 'over'; overFrom = boss.serious ? 'serious' : 'mixed';
-      player.dead = true;
-      burst(playerCx(), player.y + 22, '#ffffff', 26, 340);
-      SFX.die();
-      var title = document.getElementById('deathTitle');
-      var text = document.getElementById('deathText');
-      if (overFrom === 'serious'){
-        title.textContent = '敗北';
-        text.innerHTML = '';
-      } else {
-        title.textContent = '倒れた';
-        text.innerHTML = '';
-      }
-      document.getElementById('ovDeath').hidden = false;
-      updateHUD();
-    }
-
-    /* 攻撃の命中解決：カウンター窓 → ガード → 被弾 の順で判定 */
-    function resolveBossHit(opt){
-      // opt: {range:bool, guardCost, dmg, name, airborneOk}
-      if (mode === 'over') return;
-      if (!opt.range) return;
-      if (opt.airborneOk && !player.onGround && (FLOOR_Y - (player.y + player.h)) > 44) return; // ジャンプで越えた
-      if (player.counterT > 0 && Math.abs(playerCx() - bossCx()) < 230){
-        player.counterT = 0;
-        player.guard = Math.min(100, player.guard + 45);
-        SFX.counter();
-        addFloater('カウンター！ 3ダメージ＋耐久回復', '#4dd8e6', bossCx(), boss.y - 16);
-        bossTakeDamage(3, true);
-        updateHUD();
-        return;
-      }
-      if (player.guarding && player.brokenT <= 0){
-        if (player.guard >= opt.guardCost){
-          player.guard -= opt.guardCost;
-          SFX.guard(); shake = Math.max(shake, reducedMotion ? 0 : 3);
-          burst(playerCx() + player.face * 22, player.y + 16, '#4dd8e6', 9, 210);
-          player.vx = (playerCx() < bossCx() ? -1 : 1) * 170;
-          addFloater('ガード ― 耐久 -' + opt.guardCost, '#9aa0b4', playerCx(), player.y - 22);
-          updateHUD();
-          return;
-        }
-        // ブレイク
-        player.guard = 0; player.guarding = false; player.brokenT = 1.15; player.stunT = 1.15;
-        SFX.guardBreak();
-        burst(playerCx(), player.y + 14, '#ff6b6b', 16, 290);
-        addFloater('ガードブレイク！', '#ff6b6b', playerCx(), player.y - 24);
-        updateHUD();
-        return;
-      }
-      playerTakeHit(opt.dmg, opt.name);
-    }
-
-    function enterSerious(){
-      boss.serious = true;
-      boss.state = 'roar'; boss.t = 1.2; boss.dmg = 9; boss.atkCycle = 0;
-      player.guard = Math.min(100, player.guard + 20);
-      SFX.roar();
-      shake = Math.max(shake, reducedMotion ? 0 : 8);
-      showDialogue('騎士「……その腕で、よくぞここまで。ならば見せよう、本当の私を」', 3.2);
-      setObjective('本気モード（仮）', 'serious', '攻撃がガラリと変わる', '突進斬り・跳躍落下・回転薙ぎ。予告は短く、休みも短い。今の自分には理不尽な力だ。それでも見切ろうとすることに意味がある。');
-      updateHUD();
-    }
-
-    /* ---------------- player (realtime) ---------------- */
-    function updatePlayerRT(dt){
-      var p = player;
-      p.animT += dt;
-      if (p.hurtT > 0) p.hurtT -= dt;
-      if (p.slashCD > 0) p.slashCD -= dt;
-      if (p.stepCD > 0) p.stepCD -= dt;
-      if (p.counterCD > 0) p.counterCD -= dt;
-      if (p.counterT > 0) p.counterT -= dt;
-      if (p.coyote > 0) p.coyote -= dt;
-      if (p.jbuf > 0) p.jbuf -= dt;
-      if (p.brokenT > 0) p.brokenT -= dt;
-      if (p.stunT > 0) p.stunT -= dt;
-      if (p.squashT > 0) p.squashT -= dt;
-
-      // ガード耐久：時間回復（土台）。ガード中・ブレイク直後は回復しない
-      if (!p.guarding && p.brokenT <= 0 && p.guard < 100){
-        p.guard = Math.min(100, p.guard + 7 * dt);
-      }
-      p.guarding = act.guard && p.onGround && p.stepT <= 0 && p.stunT <= 0 && p.brokenT <= 0;
-
-      if (pressed('jump')) p.jbuf = 0.12;
-      if (pressed('step') && p.stepCD <= 0 && p.stunT <= 0 && !p.guarding){ doPlayerStep(); SFX.step(); }
-      if (pressed('counter') && p.counterCD <= 0 && p.stunT <= 0){
-        p.counterT = 0.22; p.counterCD = 0.45;
-        tone(900, 1300, 0.06, 'square', 0.07);
-      }
-      if (pressed('slash') && p.slashCD <= 0 && p.stepT <= 0 && p.stunT <= 0 && !p.guarding){
-        p.slashT = 0.12; p.slashCD = 0.26; p.swingHit = false; SFX.slash();
-      }
-
-      if (p.stepT > 0){
-        p.stepT -= dt;
-        p.vx = p.stepDir * 1150; p.vy = 0;
-        ghosts.push({ x:p.x, y:p.y, face:p.face, t:0, life:0.16, boss:false });
-      } else if (p.stunT > 0){
-        p.vx *= Math.pow(0.001, dt);
-        p.vy += GRAV * dt;
-      } else if (p.guarding){
-        p.vx *= Math.pow(0.0001, dt);
-        p.vy += GRAV * dt;
-      } else {
-        var dir = (act.left ? -1 : 0) + (act.right ? 1 : 0);
-        if (dir !== 0) p.face = dir;
-        var target = dir * 400;
-        var rate = p.onGround ? 3400 : 2400;
-        p.vx += Math.max(-rate * dt, Math.min(rate * dt, target - p.vx));
-        p.vy += GRAV * dt;
-      }
-      if (p.jbuf > 0 && (p.onGround || p.coyote > 0) && p.stunT <= 0 && !p.guarding){
-        p.vy = -960; p.onGround = false; p.coyote = 0; p.jbuf = 0; SFX.jump();
-      }
-      if (!act.jump && p.vy < -360 && p.stepT <= 0) p.vy = -360;
-
-      var wasGround = p.onGround;
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      p.x = Math.max(6, Math.min(VW - 6 - p.w, p.x));
-      if (p.onGround) p.runPhase += Math.abs(p.vx) * dt * 0.052;
-      if (p.y + p.h >= FLOOR_Y){
-        p.y = FLOOR_Y - p.h;
-        if (!wasGround && p.vy > 640){ burst(playerCx(), FLOOR_Y, '#8a90a8', 5, 120); p.squashT = 0.12; }
-        p.vy = 0; p.onGround = true;
-      } else {
-        if (wasGround && p.stepT <= 0) p.coyote = 0.09;
-        p.onGround = false;
-      }
-
-      if (p.slashT > 0){
-        p.slashT -= dt;
-        if (!p.swingHit && rectsOverlap(slashRect(), boss)){
-          p.swingHit = true;
-          bossTakeDamage(1, false);
-        }
-      }
-      updateHUDSoft();
-    }
-    var hudSoftT = 0;
-    function updateHUDSoft(){
-      hudSoftT += 1;
-      if (hudSoftT % 6 === 0) updateHUD();
-    }
-
-    /* ---------------- boss AI: mixed ---------------- */
-    function bossSetPose(w, l, c){ boss.poseT.weapon = w; boss.poseT.lean = l; boss.poseT.crouch = c; }
-    function pickMixedAttack(){
-      var d = Math.abs(playerCx() - bossCx());
-      var wOver, wSweep;
-      if (d > 320){ wOver = 3; wSweep = 2; }
-      else if (d < 180){ wOver = 2; wSweep = 3; }
-      else { wOver = 3; wSweep = 3; }
-      if (boss.cdOver > 0) wOver = 0;
-      if (boss.cdSweep > 0) wSweep = 0;
-      if (boss.lastAtk === 'over' && boss.cdOver <= 0) wOver = Math.max(0, wOver - 2);
-      if (boss.lastAtk === 'sweep' && boss.cdSweep <= 0) wSweep = Math.max(0, wSweep - 2);
-      if (wOver + wSweep <= 0){ wOver = 1; wSweep = 1; }
-      var pick = Math.random() * (wOver + wSweep) < wOver ? 'over' : 'sweep';
-      boss.lastAtk = pick;
-      boss.face = playerCx() < bossCx() ? -1 : 1;
-      if (pick === 'over'){
-        boss.state = 'wind_over'; boss.t = 0.62; boss.cdOver = 2.2;
-        bossSetPose(-2.35, -0.14, 0.10); SFX.teleOver();
-      } else {
-        boss.state = 'wind_sweep'; boss.t = 0.58; boss.cdSweep = 2.2;
-        bossSetPose(2.0, 0.06, 0.30); SFX.teleSweep();
-      }
-    }
-    function updateBossMixed(dt){
-      var b = boss;
-      if (b.cdOver > 0) b.cdOver -= dt;
-      if (b.cdSweep > 0) b.cdSweep -= dt;
-      b.t -= dt;
-      switch (b.state){
-        case 'idle': {
-          b.face = playerCx() < bossCx() ? -1 : 1;
-          bossSetPose(-0.5, 0, 0.02);
-          var d = playerCx() - bossCx();
-          if (Math.abs(d) > 235) b.x += Math.sign(d) * 78 * dt;
-          else if (Math.abs(d) < 120) b.x -= Math.sign(d) * 52 * dt;
-          if (b.t <= 0) pickMixedAttack();
-          break;
-        }
-        case 'wind_over': if (b.t <= 0){
-          b.state = 'stuck'; b.t = 0.85; b.hitDone = false;
-          bossSetPose(0.62, 0.28, 0.38);
-          SFX.stuck(); shake = Math.max(shake, reducedMotion ? 0 : 5);
-          burst(bossCx() + b.face * 84, FLOOR_Y, '#9aa0b4', 10, 190);
-          var hx = b.face > 0 ? b.x + b.w - 10 : b.x - 96;
-          resolveBossHit({ range: rectsOverlap({ x:hx, y:FLOOR_Y - 120, w:106, h:120 }, player), guardCost:36, dmg:1, name:'振り下ろし' });
-        } break;
-        case 'stuck': if (b.t <= 0){ b.state = 'recover'; b.t = 0.3; bossSetPose(-0.5, 0, 0.05); } break;
-        case 'wind_sweep': if (b.t <= 0){
-          b.state = 'sweeping'; b.t = 0.2;
-          bossSetPose(-0.55, 0.22, 0.26);
-          SFX.sweep();
-          var sx = b.face > 0 ? b.x + 20 : b.x - 128;
-          resolveBossHit({ range: rectsOverlap({ x:sx, y:FLOOR_Y - 52, w:220, h:52 }, player), guardCost:30, dmg:1, name:'横薙ぎ', airborneOk:true });
-        } break;
-        case 'sweeping': if (b.t <= 0){ b.state = 'recover'; b.t = 0.38; bossSetPose(-0.5, 0, 0.05); } break;
-        case 'recover': if (b.t <= 0){ b.state = 'idle'; b.t = 0.38 + Math.random() * 0.35; } break;
-        case 'stagger': if (b.t <= 0){ b.state = 'idle'; b.t = 0.45; bossSetPose(-0.5, 0, 0.02); } break;
-        case 'roar': if (b.t <= 0){ b.state = 's_idle'; b.t = 0.4; } break;
-      }
-      b.x = Math.max(4, Math.min(VW - 4 - b.w, b.x));
-      if (b.state !== 'slam_air') b.y = FLOOR_Y - b.h;
-    }
-
-    /* ---------------- boss AI: serious (仮の3攻撃) ---------------- */
-    function pickSeriousAttack(){
-      var order = ['s_dash', 's_drop', 's_spin'];
-      var a = order[boss.atkCycle % 3];
-      boss.atkCycle++;
-      if (boss.atkCycle % 3 === 0){ /* 一巡したら少しだけ間を置く */ }
-      boss.face = playerCx() < bossCx() ? -1 : 1;
-      SFX.teleSerious();
-      if (a === 's_dash'){ boss.state = 's_wind_dash'; boss.t = 0.36; boss.dir = boss.face; bossSetPose(1.6, 0.1, 0.34); }
-      else if (a === 's_drop'){ boss.state = 's_wind_drop'; boss.t = 0.35; bossSetPose(-2.5, -0.16, 0.3); }
-      else { boss.state = 's_wind_spin'; boss.t = 0.42; bossSetPose(2.2, 0, 0.22); }
-    }
-    function updateBossSerious(dt){
-      var b = boss;
-      b.t -= dt;
-      switch (b.state){
-        case 's_idle': {
-          b.face = playerCx() < bossCx() ? -1 : 1;
-          bossSetPose(-0.9, -0.05, 0.14);
-          var d = playerCx() - bossCx();
-          if (Math.abs(d) > 200) b.x += Math.sign(d) * 150 * dt;
-          if (b.t <= 0) pickSeriousAttack();
-          break;
-        }
-        case 's_wind_dash': if (b.t <= 0){ b.state = 's_dashing'; b.t = 0.45; b.hitDone = false; SFX.dashGo(); bossSetPose(0.2, 0.3, 0.2); } break;
-        case 's_dashing': {
-          b.x += b.dir * 1320 * dt;
-          ghosts.push({ x:b.x, y:b.y, face:b.dir, t:0, life:0.15, boss:true });
-          if (!b.hitDone && rectsOverlap({ x:b.x - 26, y:b.y + 26, w:b.w + 52, h:b.h - 26 }, player)){
-            b.hitDone = true;
-            resolveBossHit({ range:true, guardCost:48, dmg:1, name:'突進斬り' });
-          }
-          if (b.state === 's_dashing' && (b.t <= 0 || b.x < 6 || b.x + b.w > VW - 6)){ b.state = 's_recover'; b.t = 0.28; }
-          break;
-        }
-        case 's_wind_drop': if (b.t <= 0){ b.state = 'slam_air'; b.airPhase = 'rise'; b.vy = -1550; b.targetX = Math.max(70, Math.min(VW - 70, playerCx())); } break;
-        case 'slam_air': {
-          if (b.airPhase === 'rise'){
-            var want = b.targetX - b.w / 2;
-            b.x += Math.max(-700 * dt, Math.min(700 * dt, want - b.x));
-            b.y += b.vy * dt; b.vy += 2900 * dt;
-            if (b.vy >= 0){ b.airPhase = 'fall'; b.x = want; }
-          } else {
-            b.vy = Math.min(1850, b.vy + 4800 * dt);
-            b.y += b.vy * dt;
-            if (b.y + b.h >= FLOOR_Y){
-              b.y = FLOOR_Y - b.h;
-              b.squashT = 0.16; // 着地の沈み込み
-              b.state = 's_recover'; b.t = 0.34;
-              shockwaves.push({ x:bossCx() - 14, dir:-1, t:0 });
-              shockwaves.push({ x:bossCx() - 14, dir:1, t:0 });
-              shake = Math.max(shake, reducedMotion ? 0 : 8);
-              burst(bossCx(), FLOOR_Y, '#b197fc', 16, 280);
-              SFX.land();
-              resolveBossHit({ range: Math.abs(playerCx() - bossCx()) < 118 && player.onGround, guardCost:48, dmg:2, name:'跳躍落下' });
-            }
-          }
-          break;
-        }
-        case 's_wind_spin': if (b.t <= 0){ b.state = 's_spinning'; b.t = 0.48; b.hitDone = false; SFX.spin(); } break;
-        case 's_spinning': {
-          boss.pose.weapon += dt * 20;
-          if (!b.hitDone && Math.abs(playerCx() - bossCx()) < 158 && Math.abs((player.y + 20) - (b.y + 80)) < 130){
-            // カウンター窓が開いていれば近接でも合わせられる
-            if (player.counterT > 0){ b.hitDone = true; resolveBossHit({ range:true, guardCost:48, dmg:1, name:'回転薙ぎ' }); }
-            else if (player.guarding){ b.hitDone = true; resolveBossHit({ range:true, guardCost:48, dmg:1, name:'回転薙ぎ' }); }
-            else if (player.hurtT <= 0){ b.hitDone = true; playerTakeHit(1, '回転薙ぎ'); }
-          }
-          if (b.t <= 0){ b.state = 's_recover'; b.t = 0.3; b.pose.weapon = -0.9; bossSetPose(-0.9, -0.05, 0.14); }
-          break;
-        }
-        case 's_stagger': if (b.t <= 0){ b.state = 's_idle'; b.t = 0.32; } break;
-        case 's_recover': if (b.t <= 0){ b.state = 's_idle'; b.t = 0.26 + Math.random() * 0.16; } break;
-        case 'roar': if (b.t <= 0){ b.state = 's_idle'; b.t = 0.36; } break;
-      }
-      b.x = Math.max(4, Math.min(VW - 4 - b.w, b.x));
-      if (b.state !== 'slam_air') b.y = FLOOR_Y - b.h;
-    }
-    function updateShockwaves(dt){
-      for (var i = shockwaves.length - 1; i >= 0; i--){
-        var s = shockwaves[i];
-        s.t += dt; s.x += s.dir * 390 * dt;
-        if (s.x < -40 || s.x > VW + 10){ shockwaves.splice(i, 1); continue; }
-        if (rectsOverlap({ x:s.x, y:FLOOR_Y - 38, w:28, h:38 }, player)){
-          if (player.counterT <= 0) playerTakeHit(1, '衝撃波');
-          shockwaves.splice(i, 1);
-        }
-      }
-    }
-    function updateFx(dt){
-      for (var i = particles.length - 1; i >= 0; i--){
-        var pt = particles[i]; pt.t += dt;
-        pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 700 * dt;
-        if (pt.t > pt.life) particles.splice(i, 1);
-      }
-      for (var j = ghosts.length - 1; j >= 0; j--){ ghosts[j].t += dt; if (ghosts[j].t > ghosts[j].life) ghosts.splice(j, 1); }
-      for (var k = floaters.length - 1; k >= 0; k--){ floaters[k].t += dt; if (floaters[k].t > floaters[k].life) floaters.splice(k, 1); }
-    }
-
-    /* ============================================================
-       描画 ― Canvas図形によるシルエット表現
-       姿勢は状態ごとの目標値へ数値補間する
-       ============================================================ */
-    function telegraphColor(){
-      var s = boss.state;
-      if (mode === 'tut'){
-        if (tut.stage === 'enter') return null; // 歩いて入る間はまだ予告を出さない
-        if (tut.scene === 0) return '#ffa94d';
-        if (tut.scene === 1) return '#4dd8e6';
-        return '#ffa94d';
-      }
-      switch (s){
-        case 'wind_over': return '#ffa94d';
-        case 'wind_sweep': return '#4dd8e6';
-        case 's_wind_dash': case 's_dashing': return '#ff5d8f';
-        case 's_wind_drop': case 'slam_air': return '#b197fc';
-        case 's_wind_spin': case 's_spinning': return '#ff6b6b';
-        default: return boss.serious ? '#ff5d8f' : null;
-      }
-    }
-    function updatePose(dt){
-      // 振り下ろし・薙ぎの瞬間は補間を速くして鋭く振らせる
-      var swinging = (boss.state === 'stuck' || boss.state === 'sweeping');
-      var k = Math.min(1, dt * (swinging ? 30 : 13));
-      if (!(boss.state === 's_spinning')){
-        boss.pose.weapon += (boss.poseT.weapon - boss.pose.weapon) * k;
-      }
-      boss.pose.lean += (boss.poseT.lean - boss.pose.lean) * k;
-      boss.pose.crouch += (boss.poseT.crouch - boss.pose.crouch) * k;
-    }
-
-    function drawBackground(t){
-      var g = ctx.createLinearGradient(0, 0, 0, VH);
-      g.addColorStop(0, '#0d1019'); g.addColorStop(0.62, '#10131f'); g.addColorStop(1, '#0a0b11');
-      ctx.fillStyle = g; ctx.fillRect(-260, -160, VW + 520, VH + 320);
-      ctx.save();
-      ctx.fillStyle = 'rgba(196,205,235,0.10)';
-      ctx.beginPath(); ctx.arc(VW / 2, 150, 118, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(214,222,248,0.13)';
-      ctx.beginPath(); ctx.arc(VW / 2, 150, 96, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(160,170,205,0.16)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(VW / 2, 150, 118, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(VW / 2 - 118, 150); ctx.lineTo(VW / 2 + 118, 150); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(VW / 2, 32); ctx.lineTo(VW / 2, 268); ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = '#080a10';
-      [70, 250, 640, 820].forEach(function(x){
-        ctx.fillRect(x, 60, 46, FLOOR_Y - 60);
-        ctx.fillRect(x - 8, 48, 62, 16);
-        ctx.fillRect(x - 8, FLOOR_Y - 18, 62, 18);
-      });
-      ctx.fillStyle = 'rgba(200,208,235,0.20)';
-      for (var i = 0; i < 22; i++){
-        var dx = (i * 173 + t * (6 + (i % 5) * 3)) % VW;
-        var dy = 60 + ((i * 97) % 360) + Math.sin(t * 0.7 + i) * 6;
-        ctx.fillRect(dx, dy, 2, 2);
-      }
-      var fg = ctx.createLinearGradient(0, FLOOR_Y, 0, VH);
-      fg.addColorStop(0, '#1b1f2e'); fg.addColorStop(1, '#0c0e15');
-      ctx.fillStyle = fg; ctx.fillRect(-260, FLOOR_Y, VW + 520, VH - FLOOR_Y + 160);
-      ctx.fillStyle = 'rgba(230,235,255,0.20)'; ctx.fillRect(-260, FLOOR_Y, VW + 520, 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
-      for (var sx = 40; sx < VW; sx += 92){
-        ctx.beginPath(); ctx.moveTo(sx, FLOOR_Y + 4); ctx.lineTo(sx - 18, VH); ctx.stroke();
-      }
-    }
-    function drawShadow(x, y, rx, color){
-      ctx.save();
-      ctx.fillStyle = color || 'rgba(0,0,0,0.42)';
-      ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.24, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-
-    /* ============================================================
-       人型シルエット描画 ― 全員横向き(横スクロール視点)。
-       足元中心を原点・+xを正面とし、脚と腕は2関節IKで解く。
-       足裏は常に目標点へ着くので、しゃがみ・歩行・着地が破綻しない。
-       ============================================================ */
-    function limbJoint(x1, y1, x2, y2, L1, L2, bend){
-      var dx = x2 - x1, dy = y2 - y1;
-      var d = Math.sqrt(dx * dx + dy * dy) || 0.001;
-      var maxD = L1 + L2 - 0.01;
-      if (d > maxD){ var s = maxD / d; dx *= s; dy *= s; d = maxD; x2 = x1 + dx; y2 = y1 + dy; }
-      var c = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
-      c = Math.max(-1, Math.min(1, c));
-      var a = Math.atan2(dy, dx) + bend * Math.acos(c);
-      return { jx:x1 + Math.cos(a) * L1, jy:y1 + Math.sin(a) * L1, ex:x2, ey:y2 };
-    }
-    /* o: {x, groundY, h, face, body, rim, lw, alpha, crouch(px), lean,
-           feetF/feetB:[前後px, 浮きpx], handF/handB:肩からの相対px,
-           sword:{ang, len}, blade, swordTip, eye, squash, cloak} */
-    function drawHumanoid(o){
-      var legLen = o.h * 0.46, L1 = legLen * 0.54, L2 = legLen * 0.46;
-      var torsoLen = o.h * 0.30, headR = o.h * 0.115, armLen = o.h * 0.34;
-      var hipX = o.hipShift || 0, hipY = -(legLen - (o.crouch || 0));
-      var shX = hipX + Math.sin(o.lean) * torsoLen, shY = hipY - Math.cos(o.lean) * torsoLen;
-      var hdX = shX + Math.sin(o.lean) * (headR + 3) + headR * 0.14;
-      var hdY = shY - Math.cos(o.lean) * (headR + 3);
-      var legF = limbJoint(hipX, hipY, o.feetF[0], -o.feetF[1], L1, L2, 1);
-      var legB = limbJoint(hipX, hipY, o.feetB[0], -o.feetB[1], L1, L2, 1);
-      var armF = limbJoint(shX, shY, shX + o.handF[0], shY + o.handF[1], armLen * 0.52, armLen * 0.48, -1);
-      var armB = limbJoint(shX, shY, shX + o.handB[0], shY + o.handB[1], armLen * 0.52, armLen * 0.48, 1);
-      function pass(style, lwMul){
-        ctx.strokeStyle = style; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.lineWidth = o.lw * 0.8 * lwMul;
-        ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(armB.jx, armB.jy); ctx.lineTo(armB.ex, armB.ey); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(legB.jx, legB.jy); ctx.lineTo(legB.ex, legB.ey); ctx.stroke();
-        ctx.lineWidth = o.lw * lwMul;
-        ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(legF.jx, legF.jy); ctx.lineTo(legF.ex, legF.ey); ctx.stroke();
-        ctx.lineWidth = o.lw * 1.85 * lwMul;
-        ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(shX, shY); ctx.stroke();
-        ctx.fillStyle = style;
-        ctx.beginPath(); ctx.arc(hdX, hdY, headR * (lwMul > 1 ? 1.14 : 1), 0, Math.PI * 2); ctx.fill();
-        // 鼻: 横向きの顔であることを示す小さな突起
-        ctx.beginPath();
-        ctx.moveTo(hdX + headR * 0.7, hdY - headR * 0.2);
-        ctx.lineTo(hdX + headR * 1.22, hdY + headR * 0.12);
-        ctx.lineTo(hdX + hdY * 0 + headR * 0.64, hdY + headR * 0.36);
-        ctx.closePath(); ctx.fill();
-        ctx.lineWidth = o.lw * lwMul; ctx.strokeStyle = style;
-        ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(armF.jx, armF.jy); ctx.lineTo(armF.ex, armF.ey); ctx.stroke();
-      }
-      ctx.save();
-      ctx.translate(o.x, o.groundY);
-      if (o.squash) ctx.scale(1 + o.squash * 0.55, 1 - o.squash);
-      ctx.scale(o.face, 1);
-      ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha);
-      if (o.rim) pass(o.rim, 1.22);
-      if (o.cloak){
-        var sw = o.cloakSway || 0;
-        ctx.fillStyle = o.body;
-        ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha) * 0.85;
-        ctx.beginPath();
-        ctx.moveTo(shX - 2, shY + 3);
-        ctx.lineTo(hipX - 2, hipY + 2);
-        ctx.lineTo(hipX - o.cloak - 5, hipY + o.cloak * 0.55 + sw);
-        ctx.lineTo(shX - o.cloak * 0.72, shY + o.cloak * 0.45 + sw * 0.7);
-        ctx.closePath(); ctx.fill();
-        ctx.globalAlpha = (o.alpha == null ? 1 : o.alpha);
-      }
-      pass(o.body, 1);
-      if (o.eye){
-        ctx.fillStyle = o.eye;
-        ctx.beginPath(); ctx.arc(hdX + headR * 0.36, hdY - headR * 0.1, Math.max(1.3, headR * 0.13), 0, Math.PI * 2); ctx.fill();
-      }
-      if (o.sword){
-        var hx = armF.ex, hy = armF.ey, sa = o.sword.ang, sl = o.sword.len;
-        var tx = hx + Math.cos(sa) * sl, ty = hy + Math.sin(sa) * sl;
-        ctx.strokeStyle = o.blade || '#cfd5e6'; ctx.lineCap = 'round';
-        ctx.lineWidth = Math.max(2.2, o.lw * 0.5);
-        ctx.beginPath();
-        ctx.moveTo(hx - Math.cos(sa) * sl * 0.15, hy - Math.sin(sa) * sl * 0.15);
-        ctx.lineTo(tx, ty); ctx.stroke();
-        ctx.lineWidth = Math.max(1.6, o.lw * 0.32);
-        var px = Math.cos(sa + Math.PI / 2), py = Math.sin(sa + Math.PI / 2);
-        ctx.beginPath();
-        ctx.moveTo(hx + px * sl * 0.085, hy + py * sl * 0.085);
-        ctx.lineTo(hx - px * sl * 0.085, hy - py * sl * 0.085); ctx.stroke();
-        if (o.swordTip){
-          ctx.fillStyle = o.swordTip;
-          ctx.beginPath(); ctx.arc(tx, ty, 4.5, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      ctx.restore();
-    }
-
-    function drawPlayer(){
-      var p = player;
-      if (p.dead) return;
-      ghosts.forEach(function(gh){
-        if (!gh.boss) drawHumanoid({
-          x:gh.x + 15, groundY:gh.y + 46, h:46, face:gh.face, body:'#f4f1e8',
-          alpha:0.26 * (1 - gh.t / gh.life), lw:4.6, crouch:2, lean:0.32,
-          feetF:[14, 2], feetB:[-12, 4], handF:[2, 10], handB:[-6, 10],
-          sword:{ ang:2.0, len:25 }, blade:'#dfe3ee'
-        });
-      });
-      drawShadow(playerCx(), FLOOR_Y + 13, Math.max(8, 20 - Math.max(0, (FLOOR_Y - (p.y + p.h)) * 0.04)), null);
-      var blink = (p.hurtT > 0 && p.stepT <= 0) ? (Math.floor(timeNow * 16) % 2 === 0 ? 0.35 : 0.9) : 1;
-      if (p.brokenT > 0) blink = 0.75;
-      // --- 姿勢: 状態から体の動きを作る ---
-      var air = !p.onGround;
-      var crouch = 0, lean = 0.05, feetF = [7, 0], feetB = [-7, 0];
-      var handF = [8, 9], handB = [-6, 10], sang = 0.65;
-      var breath = Math.sin(timeNow * 2.3) * 0.8;
-      if (air){
-        feetF = [9, 11]; feetB = [-3, 15]; lean = 0.12; handF = [10, 4]; sang = 0.3; crouch = 1;
-      } else if (p.stepT > 0){
-        lean = 0.34; feetF = [15, 2]; feetB = [-13, 5]; handF = [1, 10]; sang = 2.0;
-      } else if (Math.abs(p.vx) > 40){
-        var sw = Math.sin(p.runPhase);
-        feetF = [sw * 13, Math.max(0, Math.sin(p.runPhase)) * 4];
-        feetB = [-sw * 13, Math.max(0, -Math.sin(p.runPhase)) * 4];
-        lean = 0.15; handF = [6 + sw * 2, 9];
-      } else {
-        crouch = -breath; // 待機の呼吸: 腰がわずかに上下する
-        handF = [8, 9 + breath * 0.4];
-      }
-      if (p.guarding){ crouch = 4.5; lean = 0.16; feetF = [10, 0]; feetB = [-10, 0]; handF = [11, 0]; sang = -1.5; }
-      if (p.counterT > 0){ handF = [13, -2]; sang = -0.15; lean = 0.22; }
-      if (p.slashT > 0){
-        var spr = 1 - p.slashT / 0.12;
-        sang = -1.75 + spr * 2.7; handF = [11, -3 + spr * 5]; lean = 0.1 + spr * 0.18;
-      }
-      if (p.hurtT > 0.55) lean = -0.3;
-      if (p.brokenT > 0){ crouch = 6; lean = -0.12; }
-      var squash = p.squashT > 0 ? Math.sin((p.squashT / 0.12) * Math.PI) * 0.16 : 0;
-      if (air && p.vy < -260) squash = -0.07; // 跳躍の伸び
-      drawHumanoid({
-        x:playerCx(), groundY:p.y + p.h, h:46, face:p.face, body:'#f4f1e8',
-        alpha:blink, lw:4.6, crouch:crouch, lean:lean, feetF:feetF, feetB:feetB,
-        handF:handF, handB:handB, sword:{ ang:sang, len:25 }, blade:'#dfe3ee',
-        eye:'#0b0c10', squash:squash, cloak:7, cloakSway:Math.sin(timeNow * 2.3 + 1) * 1.5
-      });
-      // --- 斬撃の弧・ガードの弧・カウンターの輪 ---
-      ctx.save();
-      ctx.translate(playerCx(), p.y + 22);
-      ctx.scale(p.face, 1);
-      ctx.strokeStyle = '#dfe3ee'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      if (p.slashT > 0){
-        var pr = 1 - p.slashT / 0.12;
-        ctx.save();
-        ctx.globalAlpha = 0.85 * (1 - pr * 0.5);
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.arc(16, 0, 44, -1.9 + pr * 1.5, -0.5 + pr * 1.7); ctx.stroke();
-        ctx.restore();
-      } else if (p.guarding){
-        ctx.save();
-        ctx.strokeStyle = p.guard < 34 ? '#ff6b6b' : '#4dd8e6'; ctx.lineWidth = 4;
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath(); ctx.arc(20, 0, 26, -1.15, 1.15); ctx.stroke();
-        ctx.restore();
-      } else if (p.counterT > 0){
-        ctx.save();
-        ctx.strokeStyle = '#4dd8e6'; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
-        ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-      ctx.restore();
-      if (p.brokenT > 0){
-        ctx.save();
-        ctx.fillStyle = '#ffe066';
-        for (var i = 0; i < 3; i++){
-          var a = timeNow * 3 + i * (Math.PI * 2 / 3);
-          ctx.beginPath(); ctx.arc(playerCx() + Math.cos(a) * 20, p.y - 6 + Math.sin(a) * 5, 3, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
-
-    function drawBossFigure(t){
-      var b = boss;
-      var flash = b.flashT > 0;
-      var tele = telegraphColor();
-      var cx = bossCx(), groundY = b.y + b.h;
-      if (tele){
-        var pulse = 0.5 + Math.sin(t * 14) * 0.18;
-        var grd = ctx.createRadialGradient(cx, groundY - 82, 10, cx, groundY - 82, 175);
-        grd.addColorStop(0, tele + '44'); grd.addColorStop(1, tele + '00');
-        ctx.save();
-        ctx.globalAlpha = pulse + 0.3;
-        ctx.fillStyle = grd;
-        ctx.fillRect(cx - 185, groundY - 250, 370, 330);
-        ctx.restore();
-      }
-      if (b.serious){
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,93,143,0.5)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(cx, groundY - 84, b.w * 0.78, 92, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-      // 呼吸で腰が上下し、構えがわずかに揺れる
-      var crouchPx = b.pose.crouch * 46 + Math.sin(timeNow * 1.7) * 1.1;
-      var lean = b.pose.lean * 0.85 + Math.sin(timeNow * 1.7) * 0.008;
-      var feetF = [30, 0], feetB = [-34, 0];
-      if (b.moving){
-        var bsw = Math.sin(b.walkPhase);
-        feetF = [30 + bsw * 15, Math.max(0, Math.sin(b.walkPhase)) * 6];
-        feetB = [-34 - bsw * 15, Math.max(0, -Math.sin(b.walkPhase)) * 6];
-      }
-      if (b.state === 'slam_air'){ feetF = [16, 30]; feetB = [-14, 38]; }
-      if (b.state === 'stagger' || b.state === 's_stagger'){ feetF = [22, 0]; feetB = [-42, 0]; }
-      // 地面に刺さった武器は小刻みに震える
-      var wang = b.pose.weapon + (b.state === 'stuck' ? Math.sin(t * 34) * 0.012 : 0);
-      var armLen = 164 * 0.34;
-      var handF = [Math.cos(wang) * armLen * 0.94, Math.sin(wang) * armLen * 0.94];
-      var swayB = 2.55 + Math.sin(timeNow * 1.7) * 0.05;
-      var handB = [Math.cos(swayB) * armLen * 0.68, Math.sin(swayB) * armLen * 0.68];
-      var squash = b.squashT > 0 ? Math.sin((b.squashT / 0.16) * Math.PI) * 0.13 : 0;
-      var tipOn = tele && (b.state === 'wind_over' || b.state === 's_wind_drop' ||
-        (mode === 'tut' && (tut.stage === 'windup' || tut.stage === 'wait')));
-      drawHumanoid({
-        x:cx, groundY:groundY, h:164, face:b.face,
-        body: flash ? '#ffffff' : (b.serious ? '#1b0f24' : '#151824'),
-        rim: flash ? '#ffffff' : 'rgba(206,214,240,0.30)',
-        lw:9.5, crouch:crouchPx, lean:lean, feetF:feetF, feetB:feetB,
-        handF:handF, handB:handB,
-        sword:{ ang:wang, len:104 }, blade: flash ? '#ffffff' : '#cfd5e6',
-        swordTip: tipOn ? tele : null,
-        eye: flash ? '#ffffff' : (tele || '#8a90a8'),
-        squash:squash, cloak:26,
-        cloakSway:Math.sin(timeNow * 1.9) * 3 + (b.moving ? Math.sin(b.walkPhase) * 3 : 0)
-      });
-      if (!flash){
-        ctx.save();
-        ctx.fillStyle = b.serious ? 'rgba(255,93,143,0.9)' : 'rgba(160,175,220,0.55)';
-        ctx.beginPath(); ctx.arc(cx + b.face * 9, groundY - 100 + crouchPx, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
-    }
-    function drawBoss(t){
-      var b = boss;
-      ghosts.forEach(function(gh){
-        if (gh.boss) drawHumanoid({
-          x:gh.x + 56, groundY:gh.y + 164, h:164, face:gh.face, body:'#ff5d8f',
-          alpha:0.2 * (1 - gh.t / gh.life), lw:9.5, crouch:8, lean:0.2,
-          feetF:[30, 0], feetB:[-34, 0], handF:[30, 20], handB:[-24, 34],
-          sword:{ ang:0.2, len:104 }, blade:'#ff5d8f'
-        });
-      });
-      if (b.state === 'slam_air'){
-        var pulse = 30 + Math.sin(t * 18) * 5;
-        drawShadow(b.targetX, FLOOR_Y + 13, pulse + 16, 'rgba(177,151,252,0.4)');
-        ctx.save();
-        ctx.strokeStyle = '#b197fc'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(b.targetX, FLOOR_Y + 13, pulse + 16, (pulse + 16) * 0.24, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      } else {
-        drawShadow(bossCx(), FLOOR_Y + 13, 52, null);
-      }
-      if (b.state === 's_wind_dash'){
-        ctx.save();
-        ctx.globalAlpha = 0.3 + Math.sin(t * 16) * 0.13;
-        ctx.fillStyle = '#ff5d8f';
-        var y0 = FLOOR_Y - 70;
-        if (b.dir > 0) ctx.fillRect(b.x + b.w - 6, y0, VW - (b.x + b.w), 58);
-        else ctx.fillRect(0, y0, b.x + 6, 58);
-        ctx.restore();
-      }
-      if (b.state === 'wind_sweep' || (mode === 'tut' && tut.scene === 1 && (tut.stage === 'windup' || tut.stage === 'wait'))){
-        // 地面すれすれの薙ぎ予告ライン
-        ctx.save();
-        ctx.globalAlpha = 0.28 + Math.sin(t * 14) * 0.1;
-        ctx.fillStyle = '#4dd8e6';
-        ctx.fillRect(Math.min(bossCx(), playerCx()) - 40, FLOOR_Y - 40, Math.abs(playerCx() - bossCx()) + 190, 34);
-        ctx.restore();
-      }
-      drawBossFigure(t);
-      if (b.state === 'stagger' || b.state === 's_stagger'){
-        ctx.save();
-        ctx.fillStyle = '#ffe066';
-        for (var i = 0; i < 3; i++){
-          var a = t * 3 + i * (Math.PI * 2 / 3);
-          ctx.beginPath(); ctx.arc(bossCx() + Math.cos(a) * 32, b.y - 6 + Math.sin(a) * 6, 3.4, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
-
-    /* 入力プロンプト：斬る=敵の近く / 回避系=プレイヤーの近く */
-    function drawPrompt(x, y, keyLabel, actionLabel, wrong){
-      var bob = Math.sin(timeNow * 4) * 4;
-      var w = 84, h = 40;
-      ctx.save();
-      if (wrong) ctx.translate((Math.random() - 0.5) * 5, 0);
-      ctx.translate(x - w / 2, y + bob - h);
-      ctx.fillStyle = 'rgba(8,10,16,0.88)';
-      ctx.strokeStyle = wrong ? '#ff6b6b' : '#ffe9a8'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(0, 0, w, h, 9); else ctx.rect(0, 0, w, h);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#101116';
-      ctx.fillRect(8, 8, w - 16, 24);
-      ctx.fillStyle = '#f4f1e8';
-      ctx.font = '900 13px "Zen Kaku Gothic New", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(keyLabel, w / 2, 25);
-      ctx.restore();
-    }
-    function drawTutPrompts(){
-      if (mode !== 'tut') return;
-      var wrong = tut.wrongT > 0;
-      if (tut.stage === 'wait'){
-        if (tut.scene === 0) drawPrompt(playerCx(), player.y - 26, 'Shift', 'ステップ', wrong);
-        else if (tut.scene === 1) drawPrompt(playerCx(), player.y - 26, 'Space', 'ジャンプ', wrong);
-        else if (tut.scene === 2) drawPrompt(playerCx(), player.y - 26, 'K', 'ガード', wrong);
-        else if (tut.scene === 3) drawPrompt(playerCx(), player.y - 26, 'K', 'ガード', wrong);
-        else if (tut.scene === 4) drawPrompt(playerCx(), player.y - 26, 'U', 'カウンター', wrong);
-      } else if (tut.stage === 'waitSlash'){
-        drawPrompt(bossCx(), boss.y - 30, 'J', '斬る', wrong);
-      }
-    }
-    function drawShockwaves(){
-      shockwaves.forEach(function(s){
-        ctx.save();
-        ctx.fillStyle = '#9d8bd8';
-        ctx.strokeStyle = 'rgba(230,225,255,0.7)'; ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(s.x, FLOOR_Y);
-        ctx.lineTo(s.x + 5, FLOOR_Y - 26); ctx.lineTo(s.x + 11, FLOOR_Y - 14);
-        ctx.lineTo(s.x + 16, FLOOR_Y - 36); ctx.lineTo(s.x + 22, FLOOR_Y - 18);
-        ctx.lineTo(s.x + 28, FLOOR_Y);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      });
-    }
-    function drawParticles(){
-      particles.forEach(function(pt){
-        ctx.save();
-        ctx.globalAlpha = 1 - pt.t / pt.life;
-        ctx.fillStyle = pt.color;
-        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
-        ctx.restore();
-      });
-    }
-    function drawFloaters(){
-      floaters.forEach(function(f){
-        ctx.save();
-        var a = f.t < 0.2 ? f.t / 0.2 : (f.t > f.life - 0.4 ? Math.max(0, (f.life - f.t) / 0.4) : 1);
-        ctx.globalAlpha = a;
-        ctx.font = '700 20px "Shippori Mincho B1", serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = f.color;
-        ctx.shadowColor = '#000'; ctx.shadowBlur = 10;
-        ctx.fillText(f.text, f.x, f.y - f.t * 12);
-        ctx.restore();
-      });
-    }
-
-    function render(t){
-      ctx.save();
-      if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
-      // カメラ（個別フェーズは寄り、混合で引く）
-      cam.x += (cam.tx - cam.x) * 0.11;
-      cam.y += (cam.ty - cam.y) * 0.11;
-      cam.s += (cam.ts - cam.s) * 0.09;
-      ctx.translate(VW / 2, VH / 2);
-      ctx.scale(cam.s, cam.s);
-      ctx.translate(-cam.x, -cam.y);
-      drawBackground(t);
-      drawShockwaves();
-      drawBoss(t);
-      drawPlayer();
-      drawParticles();
-      ctx.restore();
-      // フローターとプロンプトは画面座標で読ませる（カメラで揺らさない読みやすさ優先の例外として、プロンプトはワールド→画面変換）
-      ctx.save();
-      if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-      drawFloaters();
-      ctx.restore();
-      drawTutPromptsScreen();
-      if (shake > 0) shake = Math.max(0, shake - 0.8);
-    }
-    function worldToScreen(x, y){
-      return { x: (x - cam.x) * cam.s + VW / 2, y: (y - cam.y) * cam.s + VH / 2 };
-    }
-    function drawTutPromptsScreen(){
-      if (mode !== 'tut') return;
-      var wrong = tut.wrongT > 0;
-      if (tut.stage === 'wait'){
-        var labels = [
-          ['Shift', 'ステップ'], ['Space', 'ジャンプ'], ['K', 'ガード'], ['K', 'ガード'], ['U', 'カウンター']
-        ];
-        var lb = labels[tut.scene];
-        var pt = worldToScreen(playerCx(), player.y - 30);
-        drawPrompt(pt.x, pt.y, lb[0], lb[1], wrong);
-      } else if (tut.stage === 'waitSlash'){
-        var pt2 = worldToScreen(bossCx(), boss.y - 26);
-        drawPrompt(pt2.x, pt2.y, 'J', '斬る', wrong);
-      }
-    }
-
-    /* ---------------- main loop ---------------- */
-    var lastTs = 0;
-    function loop(ts){
-      requestAnimationFrame(loop);
-      var now = ts / 1000;
-      var dt = Math.min(0.033, lastTs ? now - lastTs : 0.016);
-      lastTs = now; timeNow = now;
-
-      if (dialogueT > 0){ dialogueT -= dt; if (dialogueT <= 0) hideDialogue(); }
-
-      if (hitstop > 0){
-        hitstop -= dt;
-      } else if (mode === 'tut'){
-        if (tut.stage === 'waitSlash') updateTutWaitSlash(dt);
-        else updateTut(dt);
-        // 個別フェーズ中も姿勢補間とエフェクトは進める
-        if (boss.flashT > 0) boss.flashT -= dt;
-        updateFx(dt);
-      } else if (mode === 'transition'){
-        updateTransition(dt);
-        updatePose(dt);
-        updateFx(dt);
-      } else if (mode === 'mixed' || mode === 'serious'){
-        player.animT += 0; // updatePlayerRT内で加算
-        updatePlayerRT(dt);
-        if (mode !== 'over'){
-          if (boss.flashT > 0) boss.flashT -= dt;
-          if (boss.serious) updateBossSerious(dt); else updateBossMixed(dt);
-          updateShockwaves(dt);
-        }
-        updatePose(dt);
-        updateFx(dt);
-      } else {
-        updateFx(dt);
-      }
-      // 個別フェーズの止まった場面でも武器の構えは僅かに呼吸させる
-      if (mode === 'tut' && tut.stage === 'wait'){
-        boss.pose.weapon += Math.sin(now * 1.6) * 0.0006;
-      }
-      // ボスの移動量から歩行位相と着地の沈み込みを進める
-      var bdx = boss.x - (boss._px == null ? boss.x : boss._px);
-      boss.walkPhase += Math.abs(bdx) * 0.085;
-      boss.moving = Math.abs(bdx) > 0.02;
-      boss._px = boss.x;
-      if (boss.squashT > 0) boss.squashT -= dt;
-      render(now);
-      for (var k in act) prevAct[k] = act[k];
-    }
-
-    /* ---------------- UI wiring ---------------- */
-    document.getElementById('btnStart').addEventListener('click', function(){
-      ensureAudio();
-      document.getElementById('ovStart').hidden = true;
-      mode = 'tut';
-      player = newPlayer(); boss = newBoss();
-      setupScene(0);
-    });
-    document.getElementById('btnRetryMixed').addEventListener('click', function(){ retryMixed(); });
-    document.getElementById('btnRetryTut').addEventListener('click', function(){
-      ensureAudio();
-      document.getElementById('ovDeath').hidden = true;
-      mode = 'tut';
-      player = newPlayer(); boss = newBoss();
-      setupScene(0);
-    });
-    document.getElementById('btnSound').addEventListener('click', function(){
-      ensureAudio();
-      muted = !muted;
-      this.textContent = muted ? '音 OFF' : '音 ON';
-      this.blur();
-    });
-    canvas.addEventListener('pointerdown', function(){ ensureAudio(); });
-
+// Resolve a boss attack connecting with the player.
+// opt: {dmg, guardCost, canCounter, kind}
+function resolveBossHit(opt){
+  if(player.ifr>0)return 'none';
+  // counter window: player pressed counter recently and is in counter state
+  if(opt.canCounter!==false && player.state==='counter' && player.stateT<0.22){
+    startParry(opt);
+    return 'counter';
+  }
+  if(player.guardOn){
+    player.guard-=opt.guardCost||36;
+    sparks(player.x+player.dir*20,player.y-45,10);SFX.guardHit();
+    player.vx=(player.x<boss.x?-1:1)*160;hitstop=Math.max(hitstop,0.03);
     updateHUD();
-    requestAnimationFrame(loop);
-    </script>
-  </body>
+    if(player.guard<=0){player.guard=0;startGuardBreakPunish();return 'break';}
+    return 'guard';
+  }
+  playerTakeHit(opt.dmg||1);
+  return 'hit';
+}
+var parrySeq=null;
+function startParry(opt){
+  // 0.5s two-beat sequence: deflect -> step-in slash. Slow-mo for the deflect beat.
+  parrySeq={t:0,opt:opt,phase:'deflect'};
+  hitstop=0.09;shake=Math.max(shake,4);
+  var cx=(player.x+boss.x)/2, cy=player.y-55;
+  sparks(cx,cy,26);SFX.parry();
+  setPose(player,'parryHit');setPose(boss,'stagger');
+  boss.stagger=0.55;boss.state='stagger';boss.stateT=0;
+  player.guard=Math.min(100,player.guard+45);updateHUD();
+}
+function updateParry(dt){
+  if(!parrySeq)return;
+  parrySeq.t+=dt;
+  if(parrySeq.phase==='deflect'&&parrySeq.t>=0.22){
+    parrySeq.phase='strike';
+    player.state='parryStrike';player.stateT=0;setPose(player,'slash');
+    player.x+= (boss.x>player.x?1:-1)*26; // step in
+    SFX.slash();
+  }
+  if(parrySeq.phase==='strike'&&parrySeq.t>=0.34&&!parrySeq.done){
+    parrySeq.done=true;hitstop=0.1;shake=Math.max(shake,5);
+    bossTakeDamage(3,true);SFX.hit();
+    if(mode==='tut'&&scene===4){tutSuccess();}
+  }
+  if(parrySeq.t>=0.5){parrySeq=null;if(player.state==='parryStrike'){player.state='idle';setPose(player,'idle');}}
+}
+var punishSeq=null;
+function startGuardBreakPunish(){
+  punishSeq={t:0};setPose(player,'hurt');player.guardOn=false;
+  addFloater('✕','#ff6b6b',player.x,player.y-110);SFX.breakG();
+  boss.state='punishWindup';boss.stateT=0;setPose(boss,'ohWindup');SFX.windup();
+}
+function updatePunish(dt){
+  if(!punishSeq)return;
+  punishSeq.t+=dt;
+  if(boss.state==='punishWindup'&&punishSeq.t>=0.3){boss.state='punishSwing';boss.stateT=0;setPose(boss,'ohSwing');SFX.swing();}
+  if(boss.state==='punishSwing'&&punishSeq.t>=0.44&&!punishSeq.done){
+    punishSeq.done=true;shake=Math.max(shake,7);hitstop=0.07;SFX.impact();
+    player.hp-=2;player.ifr=1;addFloater('-2','#ff8f8f',player.x,player.y-95);
+    burst(player.x,player.y-40,'#ffb3b3',16,220);updateHUD();
+    if(mode==='tut'&&scene===3){tutSuccess();}
+    if(player.hp<=0&&mode==='mixed')diePlayer();
+  }
+  if(punishSeq.t>=0.9){punishSeq=null;if(boss.state==='punishSwing'){boss.state='recover';boss.stateT=0;setPose(boss,'idle');}}
+}
+
+// ================= player actions =================
+function doStep(dirSign){
+  if(player.stepCd>0)return;
+  player.state='step';player.stateT=0;player.stepCd=0.34;setPose(player,'step');
+  player.vx=dirSign*(STEP_DIST/0.13);player.dir=dirSign;SFX.step();
+  ghosts.push({x:player.x,y:player.y,dir:player.dir,t:0,pose:'step'});
+}
+function doJump(){
+  if(player.y<GROUND-1)return;
+  player.vy=-960;player.state='jump';setPose(player,'jump');SFX.jump();
+  dust(player.x,GROUND,5,20);
+}
+function doSlash(){
+  if(player.slashCd>0)return;
+  player.state='slash';player.stateT=0;player.slashCd=0.26;player.slashHitDone=false;setPose(player,'slash');SFX.slash();
+}
+function doCounter(){
+  if(player.counterCd>0)return;
+  player.state='counter';player.stateT=0;player.counterCd=0.45;setPose(player,'counter');consume('counter');
+}
+function updatePlayerCommon(dt){
+  player.stepCd-=dt;player.slashCd-=dt;player.counterCd-=dt;player.ifr-=dt;
+  player.squash=Math.max(0,player.squash-dt*6);
+  player.guard=Math.min(100,player.guard+7*dt);
+  // gravity
+  if(player.y<GROUND||player.vy<0){
+    player.vy+=GRAV*dt;player.y+=player.vy*dt;
+    if(player.y>=GROUND){player.y=GROUND;if(player.vy>500){player.squash=1;SFX.land();dust(player.x,GROUND,6,24);}player.vy=0;if(player.state==='jump'||player.state==='fall'){player.state='idle';setPose(player,'idle');}}
+    else if(player.vy>0&&player.state==='jump'){player.state='fall';setPose(player,'fall');}
+  }
+  // horizontal physics per state
+  if(player.state==='step'){
+    player.x+=player.vx*dt;
+    if(Math.random()<0.6)ghosts.push({x:player.x,y:player.y,dir:player.dir,t:0,pose:'step'});
+    if(player.stateT>0.13){player.state='idle';player.vx=0;setPose(player,'idle');}
+  }else if(player.state==='hurt'){
+    player.x+=player.vx*dt;player.vx*=Math.pow(0.001,dt);
+    if(player.stateT>0.3){player.state='idle';setPose(player,'idle');}
+  }else if(player.state==='slash'){
+    if(!player.slashHitDone&&player.stateT>0.05){
+      player.slashHitDone=true;
+      if(distPB()<=SLASH_REACH+14&&Math.sign(boss.x-player.x)===player.dir){
+        hitstop=Math.max(hitstop,0.045);SFX.hit();bossTakeDamage(1,false);
+        if(mode==='tut'&&scene===0&&phase==='approach'){phase='done';phaseT=0;setPose(boss,'ohPull');SFX.pull();}
+      }
+    }
+    if(player.stateT>0.16){player.state='idle';setPose(player,'idle');}
+  }else if(player.state==='counter'){
+    if(player.stateT>0.26){player.state='idle';setPose(player,'idle');}
+  }
+  player.x=clamp(player.x,40,W-40);
+  player.stateT+=dt;player.poseT+=dt;
+  if(Math.abs(player.vx)>10&&player.y>=GROUND)player.walkPh+=dt*11;
+}
+function playerFreeMove(dt,allowActions){
+  var mv=0;
+  if(act.left)mv-=1; if(act.right)mv+=1;
+  if(mv!==0&&player.state!=='step'&&player.state!=='slash'&&player.state!=='hurt'){
+    player.dir=mv;player.x+=mv*400*dt;
+    if(player.y>=GROUND){player.walkPh+=dt*11;if(player.state==='idle')player.state='walk';}
+  }else if(player.state==='walk'){player.state='idle';setPose(player,'idle');}
+  player.guardOn=!!act.guard&&player.y>=GROUND&&player.state!=='step';
+  if(player.guardOn&&player.state!=='slash'&&player.state!=='counter')setPose(player,'guard');
+  else if(player.state==='idle'&&!player.guardOn)setPose(player,'idle');
+  if(!allowActions)return;
+  if(buffered('step')){consume('step');doStep(mv!==0?mv:-player.dir||1);if(mv===0)doStep(player.x<boss.x?-1:1);}
+  if(buffered('jump')){consume('jump');doJump();}
+  if(buffered('slash')){consume('slash');doSlash();}
+  if(buffered('counter')){doCounter();}
+  if(!act.jump&&player.vy<-360)player.vy=-360;
+}
+
+// ================= boss attacks (shared by tutorial & mixed) =================
+// Overhead: windup (raise high) -> swing -> impact at impactX() -> sword sticks -> pull out (opening)
+function bossStartOverhead(windupDur){
+  boss.state='ohWindup';boss.stateT=0;boss.atkT=0;boss.hitDone=false;setPose(boss,'ohWindup');SFX.windup();
+  boss._windupDur=windupDur||0.72;
+}
+function bossStartSweep(windupDur){
+  boss.state='swWindup';boss.stateT=0;boss.atkT=0;boss.hitDone=false;setPose(boss,'swWindup');SFX.windup();
+  boss._windupDur=windupDur||0.62;
+}
+function updateBossAttack(dt){
+  boss.stateT+=dt;boss.poseT+=dt;
+  var st=boss.state;
+  if(st==='ohWindup'){
+    if(boss.stateT>=boss._windupDur){boss.state='ohSwing';boss.stateT=0;setPose(boss,'ohSwing');boss._trailOn=true;SFX.swing();}
+  }else if(st==='ohSwing'){
+    if(boss.stateT>=0.13&&!boss.hitDone){
+      boss.hitDone=true;boss._trailOn=false;
+      var ix=impactX();
+      shake=Math.max(shake,6);hitstop=Math.max(hitstop,0.04);SFX.impact();SFX.stick();
+      dust(ix,GROUND,16,36);cracks.push({x:ix,t:0});
+      boss.state='ohStuck';boss.stateT=0;boss.stuck=true;boss.pullT=0;setPose(boss,'ohStuck');
+      // hit check: player within impact radius (and not stepped out)
+      if(Math.abs(player.x-ix)<=IMPACT_R+10&&player.y>=GROUND-40){
+        resolveBossHit({dmg:1,guardCost:36,kind:'oh'});
+      }
+    }
+  }else if(st==='ohStuck'){
+    boss.pullT+=dt;
+    if(boss.pullT>0.55&&boss.pose!=='ohPull'){setPose(boss,'ohPull');SFX.pull();}
+    if(boss.pullT>=1.05){boss.stuck=false;boss.state='recover';boss.stateT=0;setPose(boss,'idle');dust(impactX(),GROUND,8,20);}
+  }else if(st==='swWindup'){
+    if(boss.stateT>=boss._windupDur){boss.state='swSwing';boss.stateT=0;setPose(boss,'swSwing');boss._trailOn=true;SFX.swingLow();}
+  }else if(st==='swSwing'){
+    // blade sweeps low across the front; hit if player grounded within reach in front
+    if(!boss.hitDone&&boss.stateT>0.06){
+      var front=(player.x-boss.x)*boss.dir;
+      if(front>0&&front<SWEEP_REACH&&player.y>=GROUND-34){
+        boss.hitDone=true;
+        resolveBossHit({dmg:1,guardCost:30,kind:'sw'});
+      }
+    }
+    if(boss.stateT>=0.22){boss._trailOn=false;boss.state='recover';boss.stateT=0;setPose(boss,'idle');}
+  }else if(st==='dashWindup'){
+    if(boss.stateT>=0.36){boss.state='dash';boss.stateT=0;setPose(boss,'dash');boss._trailOn=true;SFX.swing();boss.vx=boss.dir*1320;}
+  }else if(st==='dash'){
+    boss.x+=boss.vx*dt;
+    if(!boss.hitDone&&Math.abs(player.x-boss.x)<34&&player.y>=GROUND-50){boss.hitDone=true;resolveBossHit({dmg:1,guardCost:36,kind:'dash'});}
+    if(boss.stateT>=0.34){boss._trailOn=false;boss.vx=0;boss.state='recover';boss.stateT=0;setPose(boss,'idle');}
+  }else if(st==='leapWindup'){
+    if(boss.stateT>=0.35){boss.state='leap';boss.stateT=0;setPose(boss,'leap');boss.vy=-900;boss.vx=boss.dir*260;SFX.jump();}
+  }else if(st==='leap'){
+    boss.vy+=4800*dt;boss.y+=boss.vy*dt;boss.x+=boss.vx*dt;
+    if(boss.y>=GROUND){boss.y=GROUND;boss.vy=0;boss.vx=0;shake=Math.max(shake,7);hitstop=Math.max(hitstop,0.04);SFX.impact();dust(boss.x,GROUND,18,50);
+      shockwaves.push({x:boss.x,dir:-1,t:0});shockwaves.push({x:boss.x,dir:1,t:0});
+      if(Math.abs(player.x-boss.x)<46&&player.y>=GROUND-30)resolveBossHit({dmg:1,guardCost:48,kind:'leap'});
+      boss.state='recover';boss.stateT=0;setPose(boss,'idle');}
+  }else if(st==='spinWindup'){
+    if(boss.stateT>=0.42){boss.state='spin';boss.stateT=0;setPose(boss,'spin');boss._trailOn=true;SFX.swingLow();}
+  }else if(st==='spin'){
+    boss.x+=boss.dir*300*dt;
+    if(!boss.hitDone&&Math.abs(player.x-boss.x)<52&&player.y>=GROUND-60){boss.hitDone=true;resolveBossHit({dmg:1,guardCost:36,kind:'spin'});}
+    if(boss.stateT>=0.5){boss._trailOn=false;boss.state='recover';boss.stateT=0;setPose(boss,'idle');}
+  }else if(st==='stagger'){
+    boss.stagger-=dt;
+    if(boss.stagger<=0){boss.state='recover';boss.stateT=0;setPose(boss,'idle');}
+  }else if(st==='recover'){
+    if(boss.stateT>=0.38){boss.state='idle';boss.stateT=0;}
+  }
+  boss.x=clamp(boss.x,60,W-60);
+  if(boss.state==='idle'||boss.state==='recover')setPose(boss,serious?'seriousIdle':'idle');
+}
+function bossFacePlayer(){boss.dir=player.x>=boss.x?1:-1;}
+function bossWalkTo(targetX,dt,speed){
+  var d=targetX-boss.x;
+  if(Math.abs(d)<4){boss.x=targetX;return true;}
+  boss.dir=d>0?1:-1;
+  boss.x+=Math.sign(d)*(speed||150)*dt;
+  boss.walkPh+=dt*9;boss.state='walk';
+  return false;
+}
+
+// ================= tutorial scenes =================
+function setupScene(i){
+  scene=i;phase='enter';phaseT=0;sceneT=0;wrongT=0;
+  player=newPlayer();boss=newBoss();
+  player.hp=5;player.guard=100;updateHUD();
+  hideDialogue();
+  if(i===0){ // overhead -> step -> approach -> slash
+    player.x=330;player.dir=1;boss.x=720;boss.dir=-1;
+    cam.tx=480;cam.ty=300;cam.ts=1;
+  }else if(i===1){ // sweep -> jump
+    player.x=350;player.dir=1;boss.x=720;boss.dir=-1;
+    cam.tx=480;cam.ty=300;cam.ts=1;
+  }else if(i===2){ // guard success: boss already close, mid-swing feel
+    player.x=430;player.dir=1;boss.x=430+OVERHEAD_REACH-8;boss.dir=-1;
+    cam.tx=480;cam.ty=300;cam.ts=1.35;
+  }else if(i===3){ // guard break: guard again
+    player.x=430;player.dir=1;boss.x=430+OVERHEAD_REACH-8;boss.dir=-1;player.guard=30;
+    cam.tx=480;cam.ty=300;cam.ts=1.35;updateHUD();
+  }else if(i===4){ // counter
+    player.x=430;player.dir=1;boss.x=760;boss.dir=-1;
+    cam.tx=480;cam.ty=300;cam.ts=1;
+  }
+}
+function tutWrong(){wrongT=0.35;}
+function tutSuccess(){
+  if(phase==='done')return;
+  phase='done';phaseT=0;successT=0.9;
+  addFloater('✓','#8ce99a',player.x,player.y-115);SFX.success();
+}
+function nextScene(){
+  if(scene<4){setupScene(scene+1);}
+  else startTransition();
+}
+function updateTut(dt){
+  sceneT+=dt;phaseT+=dt;wrongT-=dt;
+  bossFacePlayer();
+  if(phase==='done'){
+    updatePlayerCommon(dt);updateBossAttack(dt);
+    if(phaseT>1.0)nextScene();
+    return;
+  }
+  if(scene===0){
+    if(phase==='enter'){
+      // boss walks in until player stands right at the impact point
+      var target=player.x+OVERHEAD_REACH; // boss to the right of player
+      if(bossWalkTo(target,dt,170)){phase='windup';phaseT=0;bossStartOverhead(0.8);cam.ts=1.45;cam.tx=(player.x+boss.x)/2;}
+      updatePlayerCommon(dt);
+    }else if(phase==='windup'){
+      boss.poseT+=dt;
+      if(phaseT>=0.8){phase='wait';phaseT=0;boss.state='ohWindupHold';setPose(boss,'ohWindup');}
+      updatePlayerCommon(dt);
+    }else if(phase==='wait'){
+      // frozen at full raise; wait for step
+      if(buffered('step')){consume('step');doStep(player.x<boss.x?-1:1);phase='swing';phaseT=0;boss.state='ohSwing';boss.stateT=0;boss.hitDone=false;setPose(boss,'ohSwing');boss._trailOn=true;SFX.swing();}
+      else if(pressed('slash')||pressed('jump')||pressed('guard')||pressed('counter'))tutWrong();
+      updatePlayerCommon(dt);
+    }else if(phase==='swing'){
+      updateBossAttack(dt);updatePlayerCommon(dt);
+      if(boss.state==='ohStuck'){phase='approach';phaseT=0;cam.ts=1.25;}
+    }else if(phase==='approach'){
+      // free walk toward the stuck boss; J appears only within sword reach
+      playerFreeMove(dt,false);
+      if(buffered('slash')){consume('slash');doSlash();}
+      updateBossAttack(dt);updatePlayerCommon(dt);
+      if(boss.state==='recover'&&phase!=='done'){ // pulled out before slash: reset the beat
+        phase='enter';phaseT=0;boss.x=player.x+300;
+      }
+    }
+  }else if(scene===1){
+    if(phase==='enter'){
+      var t2=player.x+SWEEP_REACH-30;
+      if(bossWalkTo(t2,dt,170)){phase='windup';phaseT=0;bossStartSweep(0.78);cam.ts=1.45;cam.tx=(player.x+boss.x)/2;}
+      updatePlayerCommon(dt);
+    }else if(phase==='windup'){
+      boss.poseT+=dt;
+      if(phaseT>=0.78){phase='wait';phaseT=0;boss.state='swWindupHold';setPose(boss,'swWindup');}
+      updatePlayerCommon(dt);
+    }else if(phase==='wait'){
+      if(buffered('jump')){consume('jump');doJump();phase='swing';phaseT=0;boss.state='swSwing';boss.stateT=0;setPose(boss,'swSwing');boss._trailOn=true;SFX.swingLow();}
+      else if(pressed('step')||pressed('slash')||pressed('guard')||pressed('counter'))tutWrong();
+      updatePlayerCommon(dt);
+    }else if(phase==='swing'){
+      updateBossAttack(dt);updatePlayerCommon(dt);
+      if(boss.state==='recover'){tutSuccess();}
+    }
+  }else if(scene===2||scene===3){
+    if(phase==='enter'){
+      // boss already swinging down at close range; brief motion then freeze
+      boss.state='ohWindup';setPose(boss,'ohWindup');
+      if(phaseT>0.35){phase='wait';phaseT=0;boss.state='ohSwingHold';setPose(boss,'ohSwing');}
+      updatePlayerCommon(dt);
+    }else if(phase==='wait'){
+      if(buffered('guard')||act.guard){
+        consume('guard');player.guardOn=true;setPose(player,'guard');
+        phase='swing';phaseT=0;boss.state='ohSwing';boss.stateT=0;boss.hitDone=false;setPose(boss,'ohSwing');boss._trailOn=true;SFX.swing();
+      }else if(pressed('step')||pressed('jump')||pressed('slash')||pressed('counter'))tutWrong();
+      updatePlayerCommon(dt);
+    }else if(phase==='swing'){
+      player.guardOn=true;
+      updateBossAttack(dt);updatePlayerCommon(dt);
+      if(scene===2&&boss.state==='ohStuck'){tutSuccess();}
+      // scene 3 success comes from punish sequence
+    }
+  }else if(scene===4){
+    if(phase==='enter'){
+      var t4=player.x+OVERHEAD_REACH;
+      if(bossWalkTo(t4,dt,170)){phase='windup';phaseT=0;bossStartOverhead(0.76);cam.ts=1.5;cam.tx=(player.x+boss.x)/2;}
+      updatePlayerCommon(dt);
+    }else if(phase==='windup'){
+      boss.poseT+=dt;
+      if(phaseT>=0.76){phase='wait';phaseT=0;boss.state='ohWindupHold';setPose(boss,'ohWindup');}
+      updatePlayerCommon(dt);
+    }else if(phase==='wait'){
+      if(buffered('counter')){doCounter();phase='swing';phaseT=0;boss.state='ohSwing';boss.stateT=0;boss.hitDone=false;setPose(boss,'ohSwing');boss._trailOn=true;SFX.swing();}
+      else if(pressed('step')||pressed('jump')||pressed('slash')||pressed('guard'))tutWrong();
+      updatePlayerCommon(dt);
+    }else if(phase==='swing'){
+      updateBossAttack(dt);updatePlayerCommon(dt);
+    }
+  }
+}
+
+// ================= transition & mixed phase =================
+var transT=0;
+function startTransition(){
+  mode='trans';transT=0;
+  boss.state='idle';setPose(boss,'idle');
+  cam.ts=1;cam.tx=480;SFX.gear();
+}
+function updateTransition(dt){
+  transT+=dt;
+  updatePlayerCommon(dt);
+  boss.poseT+=dt;
+  if(transT>0.7&&transT<0.75)setPose(boss,'seriousIdle');
+  if(transT>=1.6)startMixed();
+}
+function startMixed(){
+  mode='mixed';serious=false;bossDamage=0;
+  player.hp=5;player.guard=100;player.x=340;player.dir=1;
+  boss=newBoss();boss.x=640;boss.dir=-1;boss.state='idle';boss.stateT=0;
+  cam.ts=1;cam.tx=480;cam.ty=300;updateHUD();
+}
+function retryMixed(){hideOverlay();startMixed();}
+function enterSerious(){
+  serious=true;boss.state='idle';boss.stateT=0;setPose(boss,'seriousIdle');
+  shake=Math.max(shake,8);SFX.serious();
+  burst(boss.x,boss.y-60,'#ff9d9d',24,240);
+}
+function pickMixedAttack(){
+  var d=distPB();
+  var wOh=d<170?3:1.2, wSw=d<190?2.6:0.8;
+  if(boss.cd.oh>0)wOh=0; if(boss.cd.sw>0)wSw=0;
+  if(boss.lastAtk==='oh')wOh*=0.35; if(boss.lastAtk==='sw')wSw*=0.35;
+  var r=Math.random()*(wOh+wSw);
+  return r<wOh?'oh':'sw';
+}
+function pickSeriousAttack(){
+  var d=distPB();
+  var opts=[];
+  if(boss.cd.dash<=0)opts.push({k:'dash',w:d>180?3:1.2});
+  if(boss.cd.leap<=0)opts.push({k:'leap',w:d>140?2.2:1});
+  if(boss.cd.spin<=0)opts.push({k:'spin',w:d<200?2.4:0.8});
+  if(boss.cd.oh<=0)opts.push({k:'oh',w:1.4});
+  var sum=0;opts.forEach(function(o){sum+=o.w;});
+  var r=Math.random()*sum;
+  for(var i=0;i<opts.length;i++){r-=opts[i].w;if(r<=0)return opts[i].k;}
+  return 'oh';
+}
+var bossIdleT=0;
+function updateBossMixed(dt){
+  for(var k in boss.cd)boss.cd[k]-=dt;
+  bossFacePlayer();
+  var busy=['ohWindup','ohSwing','ohStuck','swWindup','swSwing','dashWindup','dash','leapWindup','leap','spinWindup','spin','stagger','punishWindup','punishSwing','recover'].indexOf(boss.state)>=0;
+  if(busy||punishSeq||parrySeq){updateBossAttack(dt);return;}
+  bossIdleT-=dt;
+  var d=distPB();
+  var want=serious?150:120;
+  if(d>want+30){bossWalkTo(player.x+(boss.x>player.x?want:-want),dt,serious?200:150);}
+  else if(d<70){bossWalkTo(player.x+(boss.x>player.x?110:-110),dt,120);}
+  else{boss.state='idle';setPose(boss,serious?'seriousIdle':'idle');boss.poseT+=dt;}
+  if(bossIdleT<=0&&d<230){
+    var atk=serious?pickSeriousAttack():pickMixedAttack();
+    boss.lastAtk=atk;bossIdleT=serious?0.55+Math.random()*0.4:0.75+Math.random()*0.5;
+    if(atk==='oh'){boss.cd.oh=2.2;bossStartOverhead(serious?0.58:0.66);}
+    else if(atk==='sw'){boss.cd.sw=2.2;bossStartSweep(serious?0.52:0.6);}
+    else if(atk==='dash'){boss.cd.dash=2.6;boss.state='dashWindup';boss.stateT=0;boss.hitDone=false;setPose(boss,'dash');SFX.windup();}
+    else if(atk==='leap'){boss.cd.leap=3;boss.state='leapWindup';boss.stateT=0;boss.hitDone=false;setPose(boss,'leap');SFX.windup();}
+    else if(atk==='spin'){boss.cd.spin=2.8;boss.state='spinWindup';boss.stateT=0;boss.hitDone=false;setPose(boss,'spin');SFX.windup();}
+  }
+}
+function updateShockwaves(dt){
+  for(var i=shockwaves.length-1;i>=0;i--){var s=shockwaves[i];s.t+=dt;s.x+=s.dir*390*dt;
+    if(Math.abs(player.x-s.x)<20&&player.y>=GROUND-26)resolveBossHit({dmg:1,guardCost:30,kind:'wave'});
+    if(s.t>0.8||s.x<0||s.x>W)shockwaves.splice(i,1);}
+}
+function updateFx(dt){
+  for(var i=particles.length-1;i>=0;i--){var p=particles[i];p.t+=dt;p.vy+=(p.grav||0)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t>p.life)particles.splice(i,1);}
+  for(var j=floaters.length-1;j>=0;j--){var f=floaters[j];f.t+=dt;f.y-=34*dt;if(f.t>0.9)floaters.splice(j,1);}
+  for(var k=trails.length-1;k>=0;k--){trails[k].t+=dt;if(trails[k].t>trails[k].life)trails.splice(k,1);}
+  for(var g=ghosts.length-1;g>=0;g--){ghosts[g].t+=dt;if(ghosts[g].t>0.22)ghosts.splice(g,1);}
+  for(var c=cracks.length-1;c>=0;c--){cracks[c].t+=dt;if(cracks[c].t>2.2)cracks.splice(c,1);}
+  motes.forEach(function(m){m.y-=m.s*dt;m.x+=Math.sin(time*0.7+m.ph)*6*dt;if(m.y<-4){m.y=H+4;m.x=Math.random()*W;}});
+  if(dialogueT>0){dialogueT-=dt;if(dialogueT<=0)hideDialogue();}
+  successT-=dt;
+}
+
+// ================= rendering =================
+function drawBackground(){
+  // sky / air
+  var g=ctx.createLinearGradient(0,0,0,H);
+  if(serious){g.addColorStop(0,'#201019');g.addColorStop(0.55,'#2b1420');g.addColorStop(1,'#160b12');}
+  else{g.addColorStop(0,'#10182c');g.addColorStop(0.55,'#1a2340');g.addColorStop(1,'#0c101e');}
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // light falling into the plaza
+  var lg=ctx.createRadialGradient(560,60,40,560,60,560);
+  lg.addColorStop(0,serious?'rgba(255,150,130,0.20)':'rgba(255,236,190,0.22)');
+  lg.addColorStop(1,'rgba(255,236,190,0)');
+  ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
+  // the great gate (always closed in this prototype: the first defeat does not open it)
+  var gx=610,gy=70,gw=250,gh=GROUND-gy;
+  ctx.fillStyle=serious?'#241722':'#1c2338';
+  ctx.fillRect(gx-26,gy-18,gw+52,26); // lintel
+  ctx.fillRect(gx-26,gy-18,26,gh+18); // left pillar of gate frame
+  ctx.fillRect(gx+gw,gy-18,26,gh+18); // right pillar
+  ctx.fillStyle=serious?'#2e1c28':'#232c46';
+  ctx.fillRect(gx,gy,gw/2-3,gh);
+  ctx.fillRect(gx+gw/2+3,gy,gw/2-3,gh);
+  ctx.strokeStyle='rgba(255,255,255,0.10)';ctx.lineWidth=2;
+  for(var gy2=gy+36;gy2<GROUND-20;gy2+=52){ctx.beginPath();ctx.moveTo(gx+8,gy2);ctx.lineTo(gx+gw/2-10,gy2);ctx.stroke();ctx.beginPath();ctx.moveTo(gx+gw/2+10,gy2);ctx.lineTo(gx+gw-8,gy2);ctx.stroke();}
+  // gate studs / rings
+  ctx.fillStyle='rgba(255,209,102,0.5)';
+  ctx.beginPath();ctx.arc(gx+gw/2-16,gy+gh*0.52,6,0,6.29);ctx.fill();
+  ctx.beginPath();ctx.arc(gx+gw/2+16,gy+gh*0.52,6,0,6.29);ctx.fill();
+  // plaza pillars (nearer, framing the arena)
+  ctx.fillStyle='rgba(255,255,255,0.045)';
+  [70,250].forEach(function(x){ctx.fillRect(x-15,84,30,GROUND-84);ctx.fillRect(x-22,72,44,14);});
+  ctx.fillStyle='rgba(255,255,255,0.06)';ctx.fillRect(0,66,W,5);
+  // light shafts
+  ctx.save();ctx.globalAlpha=serious?0.05:0.08;ctx.fillStyle='#ffeec2';
+  ctx.beginPath();ctx.moveTo(430,0);ctx.lineTo(560,0);ctx.lineTo(700,GROUND);ctx.lineTo(520,GROUND);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(180,0);ctx.lineTo(260,0);ctx.lineTo(360,GROUND);ctx.lineTo(250,GROUND);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // motes drifting in the light
+  ctx.fillStyle='rgba(235,230,210,0.4)';
+  motes.forEach(function(m){ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,6.29);ctx.fill();});
+  // plaza ground: stone slabs
+  var gg=ctx.createLinearGradient(0,GROUND,0,H);
+  gg.addColorStop(0,serious?'#3c2632':'#303850');gg.addColorStop(1,'#12151f');
+  ctx.fillStyle=gg;ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle='rgba(255,255,255,0.16)';ctx.fillRect(0,GROUND,W,2);
+  ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+  for(var x=0;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,GROUND);ctx.lineTo(x-14,H);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(0,GROUND+26);ctx.lineTo(W,GROUND+26);ctx.stroke();
+  // cracks where swords stuck
+  cracks.forEach(function(c){
+    ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(c.x-22,GROUND+2);ctx.lineTo(c.x,GROUND+5);ctx.lineTo(c.x+24,GROUND+2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(c.x,GROUND+4);ctx.lineTo(c.x-8,GROUND+12);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(c.x,GROUND+4);ctx.lineTo(c.x+10,GROUND+13);ctx.stroke();
+  });
+}
+function drawShadow(x,y,rx){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.beginPath();ctx.ellipse(x,GROUND+8,rx,7,0,0,6.29);ctx.fill();}
+function drawTrails(){
+  trails.forEach(function(t){
+    var a=1-t.t/t.life;
+    ctx.strokeStyle=t.boss?'rgba(255,180,120,'+(0.35*a)+')':'rgba(180,220,255,'+(0.35*a)+')';
+    ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(t.x1,t.y1);ctx.lineTo(t.x2,t.y2);ctx.stroke();
+  });
+}
+function drawPrompt(x,y,label,wrong){
+  ctx.save();
+  ctx.font='700 15px sans-serif';
+  var w=ctx.measureText(label).width+22;
+  ctx.fillStyle=wrong?'rgba(90,30,30,0.92)':'rgba(16,22,38,0.92)';
+  ctx.strokeStyle=wrong?'#ff8f8f':'#ffd166';ctx.lineWidth=2;
+  var rx=x-w/2,ry=y-16;
+  ctx.beginPath();ctx.roundRect(rx,ry,w,32,8);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label,x,y+1);
+  ctx.restore();
+}
+function drawPrompts(){
+  if(mode!=='tut')return;
+  var wrong=wrongT>0;
+  if(phase==='wait'){
+    if(scene===0)drawPrompt(player.x,player.y-105,'Shift',wrong);
+    else if(scene===1)drawPrompt(player.x,player.y-105,'Space',wrong);
+    else if(scene===2||scene===3)drawPrompt(player.x,player.y-105,'K',wrong);
+    else if(scene===4)drawPrompt(player.x,player.y-105,'U',wrong);
+  }
+  if(scene===0&&phase==='approach'&&distPB()<=SLASH_REACH){
+    drawPrompt(boss.x,boss.y-140,'J',false);
+  }
+}
+function render(){
+  ctx.clearRect(0,0,W,H);
+  // camera
+  cam.x=lerp(cam.x,cam.tx,0.09);cam.y=lerp(cam.y,cam.ty,0.09);cam.s=lerp(cam.s,cam.ts,0.07);
+  ctx.save();
+  var shx=(Math.random()-0.5)*shake,shy=(Math.random()-0.5)*shake;
+  ctx.translate(W/2+shx,H/2+shy);ctx.scale(cam.s,cam.s);ctx.translate(-cam.x,-cam.y);
+  drawBackground();
+  drawShadow(player.x,player.y,20);drawShadow(boss.x,boss.y,26);
+  // ghosts (step afterimages)
+  ghosts.forEach(function(gh){
+    ctx.save();ctx.globalAlpha=0.25*(1-gh.t/0.22);
+    var save={x:player.x,y:player.y,dir:player.dir,pose:player.pose,prevPose:player.prevPose,poseT:player.poseT,state:player.state,walkPh:player.walkPh,squash:0,airY:0};
+    player.x=gh.x;player.y=gh.y;player.dir=gh.dir;player.pose='step';player.prevPose='step';player.poseT=1;
+    drawFigure(player,false);
+    player.x=save.x;player.y=save.y;player.dir=save.dir;player.pose=save.pose;player.prevPose=save.prevPose;player.poseT=save.poseT;
+    ctx.restore();
+  });
+  drawTrails();
+  // boss first, then player (blink when invincible)
+  drawFigure(boss,true);
+  if(!(player.ifr>0&&Math.floor(time*18)%2===0))drawFigure(player,false);
+  // shockwaves
+  shockwaves.forEach(function(s){
+    ctx.fillStyle='rgba(255,190,120,0.8)';
+    ctx.beginPath();ctx.moveTo(s.x-10,GROUND);ctx.lineTo(s.x,GROUND-26);ctx.lineTo(s.x+10,GROUND);ctx.fill();
+  });
+  // particles
+  particles.forEach(function(p){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();});
+  ctx.globalAlpha=1;
+  // floaters
+  floaters.forEach(function(f){ctx.globalAlpha=1-f.t/0.9;ctx.font='800 20px sans-serif';ctx.fillStyle=f.color;ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y);});
+  ctx.globalAlpha=1;
+  drawPrompts();
+  ctx.restore();
+  if(serious){ctx.fillStyle='rgba(255,60,60,0.05)';ctx.fillRect(0,0,W,H);}
+}
+
+// ================= main loop =================
+function startGame(){
+  hideOverlay();mode='tut';bossDamage=0;serious=false;
+  setupScene(0);updateHUD();
+}
+document.getElementById('startBtn').addEventListener('click',function(){ensureAudio();startGame();});
+var lastTs=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!lastTs)lastTs=ts;
+  var rawDt=Math.min(0.033,(ts-lastTs)/1000);lastTs=ts;
+  var dt=rawDt;
+  if(hitstop>0){hitstop-=rawDt;dt=rawDt*0.05;}
+  shake*=Math.pow(0.001,rawDt);if(shake<0.1)shake=0;
+  time+=dt;
+  for(var k in buffer)if(buffer[k]>0)buffer[k]-=rawDt;
+  if(mode==='tut'){
+    updateTut(dt);
+    updateParry(dt);updatePunish(dt);
+    if(pressed('retry'))setupScene(scene);
+  }else if(mode==='trans'){
+    updateTransition(dt);
+  }else if(mode==='mixed'){
+    playerFreeMove(dt,true);
+    updatePlayerCommon(dt);
+    updateBossMixed(dt);
+    updateParry(dt);updatePunish(dt);
+    updateShockwaves(dt);
+    if(pressed('retry'))retryMixed();
+  }
+  updateFx(dt);
+  if(mode==='mixed')updateHUD();
+  render();
+  for(var a in act)prevAct[a]=act[a];
+}
+updateHUD();
+requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
 </html>
