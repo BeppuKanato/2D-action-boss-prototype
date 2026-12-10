@@ -129,7 +129,8 @@ var OVERHEAD_REACH=50;   // boss center -> impact point (measured: overhead f4 t
 var GUARD_DIST=85;       // guard scenes: boss distance so the mid-swing tip (56.6px fwd) stops ~28px short of the player
 var BIG_TIP=67;          // big-technique f5 tip distance (punish landing)
 var SLASH_REACH=82;      // player center -> boss center: sword reaches, J prompt shows
-var SWEEP_REACH=52;      // sweep covers this far in front of boss (low blade at feet + body margin)
+var SWEEP_REACH=72;      // sweep covers this far in front of boss (mid-level blade: f3 tip 72.8px fwd)
+var SWEEP_BLADE_H=60;    // sweep blade height above ground (waist/chest level; f3 63.6px, f4 60.1px)
 var GRAV=3000;
 
 var mode='title',scene=0,phase='enter',phaseT=0,sceneT=0;
@@ -621,7 +622,7 @@ function buildSprites(){
   BF.ohStuck=buildBossFrame({legs:'lunge',ux:3,uy:4,hand:[36,26],tip:[62,41],stuck:true},PAL_B);
   BF.ohPull=buildBossFrame({legs:'lunge',ux:0,uy:2,hand:[34,25],tip:[61,40],stuck:true},PAL_B);
   BF.swWindup=buildBossFrame({legs:'crouch',ux:-2,uy:6,hand:[28,33],tip:[7,38]},PAL_B);
-  BF.swSwing=buildBossFrame({legs:'lunge',ux:2,uy:3,hand:[34,34],tip:[68,38]},PAL_B);
+  BF.swSwing=buildBossFrame({legs:'lunge',ux:2,uy:3,hand:[34,28],tip:[68,28]},PAL_B);
   BF.stagger=buildBossFrame({legs:'stagger',ux:-3,uy:1,hand:[30,17],tip:[46,6]},PAL_B);
   BF.parryStagger=buildBossFrame({legs:'stagger',ux:-5,uy:2,hand:[26,12],tip:[40,0]},PAL_B);
   BFS.seriousIdle0=buildBossFrame({legs:'stand',uy:2,hand:[33,23],tip:[60,29]},PAL_BS);
@@ -681,7 +682,7 @@ bossImg.src=BOSS_DATA;
 // Row0 overhead arc->burst, row1 horizontal streak, row2 diagonal slash->burst.
 var BFX_CELL=256, BFX_GY=228;
 var BFX_DEFS={boh:{row:0,frames:[0,1],ms:70},bohBurst:{row:0,frames:[2,3],ms:80,ground:true},
-  bsw:{row:1,frames:[0,1,2,3],ms:65,flat:0.5,dbl:true},bbig:{row:2,frames:[0,1],ms:70},bbigBurst:{row:2,frames:[2,3],ms:80,ground:true}};
+  bsw:{row:1,frames:[0,1,2,3],ms:65},bbig:{row:2,frames:[0,1],ms:70},bbigBurst:{row:2,frames:[2,3],ms:80,ground:true}};
 var bfxImg=new Image(), bfxReady=false;
 bfxImg.onload=function(){bfxReady=true;};
 bfxImg.src=BFX_DATA;
@@ -720,12 +721,12 @@ function bossFrameFor(ch){
     case 'ohStuck':return{r:2,c:4,yOff:3};
     case 'ohPull':return{r:2,c:5,yOff:2};
     case 'swWindup':{var p2=clamp(ch.poseT/(ch._windupDur||0.6),0,1);return{r:3,c:p2<0.5?0:1};}
-    case 'swSwing':return{r:3,c:ch.stateT<0.04?2:ch.stateT<0.09?3:ch.stateT<0.17?4:5};
+    case 'swSwing':return{r:3,c:ch.stateT<0.08?2:ch.stateT<0.16?3:5}; // f3->f4 horizontal mid-level blade, then f5 follow-through (created low frame c4 unused)
     case 'stagger':case 'parryStagger':return{r:4,c:4};
     case 'seriousIdle':return{r:0,c:Math.floor(time/0.22)%5,tint:true};
     case 'dash':return st==='dashWindup'?{r:3,c:1,tint:true}:{r:3,c:2,tint:true};
     case 'leap':return st==='leapWindup'?{r:4,c:0,tint:true}:{r:4,c:ch.vy<-200?1:ch.vy<250?2:3,tint:true};
-    case 'spin':return st==='spinWindup'?{r:3,c:1,tint:true}:(Math.floor(ch.stateT*9)%2?{r:3,c:4,flip:-1,tint:true}:{r:3,c:2,tint:true});
+    case 'spin':return st==='spinWindup'?{r:3,c:1,tint:true}:(Math.floor(ch.stateT*9)%2?{r:3,c:3,flip:-1,tint:true}:{r:3,c:2,tint:true});
     default:
       if(st==='recover'&&(ch._landT||0)>0)return{r:4,c:4,tint:serious};
       return{r:0,c:Math.floor(time/0.22)%5,tint:serious};
@@ -1251,19 +1252,20 @@ function updateBossAttack(dt){
       if(boss.pullT>=1.05){boss.stuck=false;boss.state='recover';boss.stateT=0;setPose(boss,'idle');spawnFx('dust',impactX(),GROUND,{size:82,ground:true});}
     }
   }else if(st==='swWindup'){
-    if(boss.stateT>=boss._windupDur){boss.state='swSwing';boss.stateT=0;setPose(boss,'swSwing');SFX.swingLow();spawnBfx('bsw',boss.x+boss.dir*24,GROUND-16,{size:215,dir:boss.dir});}
+    if(boss.stateT>=boss._windupDur){boss.state='swSwing';boss.stateT=0;setPose(boss,'swSwing');SFX.swingLow();spawnBfx('bsw',boss.x+boss.dir*18,GROUND-SWEEP_BLADE_H,{size:150,dir:boss.dir});}
   }else if(st==='swSwing'){
-    // blade sweeps low across the front; hit if player grounded within reach in front
-    if(!boss.hitDone&&boss.stateT>=0.09){
+    // blade sweeps horizontally at mid level (waist/chest height); hit while the
+    // f4 frame is active if the player's feet are at or below the blade height
+    if(!boss.hitDone&&boss.stateT>=0.09&&boss.stateT<0.16){
       var front=(player.x-boss.x)*boss.dir;
-      if(front>0&&front<SWEEP_REACH&&player.y>=GROUND-34){
+      if(front>0&&front<SWEEP_REACH&&player.y>=GROUND-58){
         boss.hitDone=true;
         resolveBossHit({dmg:1,guardCost:30,kind:'sw'});
       }
     }
     if(boss.stateT>=0.24){boss.state='recover';boss.stateT=0;setPose(boss,'idle');}
   }else if(st==='dashWindup'){
-    if(boss.stateT>=0.36){boss.state='dash';boss.stateT=0;setPose(boss,'dash');SFX.swing();boss.vx=boss.dir*1320;spawnBfx('bsw',boss.x+boss.dir*46,GROUND-46,{size:150,dir:boss.dir});}
+    if(boss.stateT>=0.36){boss.state='dash';boss.stateT=0;setPose(boss,'dash');SFX.swing();boss.vx=boss.dir*1320;spawnBfx('bsw',boss.x+boss.dir*46,GROUND-SWEEP_BLADE_H,{size:150,dir:boss.dir});}
   }else if(st==='dash'){
     boss.x+=boss.vx*dt;
     if(!boss.hitDone&&Math.abs(player.x-boss.x)<34&&player.y>=GROUND-50){boss.hitDone=true;resolveBossHit({dmg:1,guardCost:36,kind:'dash'});}
@@ -1279,7 +1281,7 @@ function updateBossAttack(dt){
       spawnBfx('bbigBurst',boss.x+boss.dir*18,GROUND,{size:178,dir:boss.dir,ground:true});
       boss._landT=0.16;boss.state='recover';boss.stateT=0;setPose(boss,'idle');}
   }else if(st==='spinWindup'){
-    if(boss.stateT>=0.42){boss.state='spin';boss.stateT=0;setPose(boss,'spin');SFX.swingLow();spawnBfx('bsw',boss.x,GROUND-42,{size:175,dir:boss.dir});}
+    if(boss.stateT>=0.42){boss.state='spin';boss.stateT=0;setPose(boss,'spin');SFX.swingLow();spawnBfx('bsw',boss.x,GROUND-SWEEP_BLADE_H,{size:160,dir:boss.dir});}
   }else if(st==='spin'){
     boss.x+=boss.dir*300*dt;
     if(!boss.hitDone&&Math.abs(player.x-boss.x)<52&&player.y>=GROUND-60){boss.hitDone=true;resolveBossHit({dmg:1,guardCost:36,kind:'spin'});}
@@ -1372,7 +1374,7 @@ function updateTut(dt){
     }
   }else if(scene===1){
     if(phase==='enter'){
-      var t2=player.x+46; // stop 46px out: bodies clearly separated, still inside SWEEP_REACH=52 so a grounded player is hit
+      var t2=player.x+46; // stop 46px out: bodies clearly separated; the f3 blade tip (72.8px fwd) passes beyond the player
       if(bossWalkTo(t2,dt,170)){phase='windup';phaseT=0;bossStartSweep(0.78);cam.ts=1.45;cam.tx=(player.x+boss.x)/2;}
       updatePlayerCommon(dt);
     }else if(phase==='windup'){
@@ -1380,7 +1382,7 @@ function updateTut(dt){
       if(phaseT>=0.78){phase='wait';phaseT=0;boss.state='swWindupHold';setPose(boss,'swWindup');}
       updatePlayerCommon(dt);
     }else if(phase==='wait'){
-      if(buffered('jump')){consume('jump');doJump();phase='swing';phaseT=0;boss.state='swSwing';boss.stateT=0;setPose(boss,'swSwing');SFX.swingLow();spawnBfx('bsw',boss.x+boss.dir*24,GROUND-16,{size:215,dir:boss.dir});}
+      if(buffered('jump')){consume('jump');doJump();phase='swing';phaseT=0;boss.state='swSwing';boss.stateT=0;setPose(boss,'swSwing');SFX.swingLow();spawnBfx('bsw',boss.x+boss.dir*18,GROUND-SWEEP_BLADE_H,{size:150,dir:boss.dir});}
       else if(pressed('step')||pressed('slash')||pressed('guard')||pressed('counter'))tutWrong();
       updatePlayerCommon(dt);
     }else if(phase==='swing'){
