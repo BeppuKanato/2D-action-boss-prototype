@@ -25,18 +25,19 @@
    "frameWidth": 256,
    "frameHeight": 192,
    "cols": 6,
-   "rows": [
+   "rows": 6,
+   "frameCount": 36,
+   "anchorX": 112,
+   "anchorY": 171,
+   "displayScale": 0.7704,
+   "rowNames": [
     "idle",
     "walk",
     "overhead",
     "sweep",
     "big",
     "extra"
-   ],
-   "frameCount": 36,
-   "anchorX": 112,
-   "anchorY": 171,
-   "displayScale": 0.7704
+   ]
   },
   "boss1": {
    "frameWidth": 256,
@@ -1569,400 +1570,154 @@
   "boss.idle.0": {
    "atlas": "boss",
    "index": 0,
-   "tip": {
-    "tip": [
-     163,
-     145
-    ],
-    "fwd": 51,
-    "height": 26
-   },
-   "holes": 0,
+   "tip": [
+    23.1,
+    14.6
+   ],
+   "holes": 68,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     47,
-     27
-    ],
-    "topMost": [
-     19,
-     44
-    ],
-    "lowMost": [
-     47,
-     27
-    ],
-    "tipPx": [
-     159,
-     144
-    ]
-   }
+   ]
   },
   "boss.idle.1": {
    "atlas": "boss",
    "index": 1,
-   "tip": {
-    "tip": [
-     162,
-     142
-    ],
-    "fwd": 50,
-    "height": 29
-   },
-   "holes": 0,
+   "tip": [
+    26.2,
+    16.2
+   ],
+   "holes": 57,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     45,
-     32
-    ],
-    "topMost": [
-     19,
-     49
-    ],
-    "lowMost": [
-     45,
-     32
-    ],
-    "tipPx": [
-     157,
-     139
-    ]
-   }
+   ]
   },
   "boss.idle.2": {
    "atlas": "boss",
    "index": 2,
-   "tip": {
-    "tip": [
-     161,
-     140
-    ],
-    "fwd": 49,
-    "height": 31
-   },
-   "holes": 0,
+   "tip": [
+    23.1,
+    14.6
+   ],
+   "holes": 68,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     45,
-     32
-    ],
-    "topMost": [
-     19,
-     50
-    ],
-    "lowMost": [
-     45,
-     32
-    ],
-    "tipPx": [
-     157,
-     139
-    ]
-   }
+   ]
   },
   "boss.idle.3": {
    "atlas": "boss",
    "index": 3,
-   "tip": {
-    "tip": [
-     163,
-     146
-    ],
-    "fwd": 51,
-    "height": 25
-   },
-   "holes": 0,
+   "tip": [
+    26.2,
+    16.2
+   ],
+   "holes": 57,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     47,
-     27
-    ],
-    "topMost": [
-     20,
-     45
-    ],
-    "lowMost": [
-     47,
-     27
-    ],
-    "tipPx": [
-     159,
-     144
-    ]
-   }
+   ]
   },
   "boss.idle.4": {
    "atlas": "boss",
    "index": 4,
-   "tip": {
-    "tip": [
-     162,
-     145
-    ],
-    "fwd": 50,
-    "height": 26
-   },
-   "holes": 0,
+   "tip": [
+    23.1,
+    14.6
+   ],
+   "holes": 68,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     46,
-     27
-    ],
-    "topMost": [
-     20,
-     45
-    ],
-    "lowMost": [
-     46,
-     27
-    ],
-    "tipPx": [
-     158,
-     144
-    ]
-   }
+   ]
   },
   "boss.walk.0": {
    "atlas": "boss",
    "index": 6,
-   "tip": {
-    "tip": [
-     166,
-     134
-    ],
-    "fwd": 54,
-    "height": 37
-   },
-   "holes": 0,
+   "tip": [
+    17.7,
+    10.8
+   ],
+   "holes": 114,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     50,
-     38
-    ],
-    "topMost": [
-     22,
-     51
-    ],
-    "lowMost": [
-     50,
-     38
-    ],
-    "tipPx": [
-     162,
-     133
-    ]
-   }
+   ]
   },
   "boss.walk.1": {
    "atlas": "boss",
    "index": 7,
-   "tip": {
-    "tip": [
-     170,
-     134
-    ],
-    "fwd": 58,
-    "height": 37
-   },
-   "holes": 0,
+   "tip": [
+    11.6,
+    9.2
+   ],
+   "holes": 99,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     53,
-     39
-    ],
-    "topMost": [
-     24,
-     50
-    ],
-    "lowMost": [
-     53,
-     39
-    ],
-    "tipPx": [
-     165,
-     132
-    ]
-   }
+   ]
   },
   "boss.walk.2": {
    "atlas": "boss",
    "index": 8,
-   "tip": {
-    "tip": [
-     167,
-     132
-    ],
-    "fwd": 55,
-    "height": 39
-   },
-   "holes": 0,
+   "tip": [
+    26.2,
+    13.9
+   ],
+   "holes": 59,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     51,
-     40
-    ],
-    "topMost": [
-     23,
-     53
-    ],
-    "lowMost": [
-     51,
-     40
-    ],
-    "tipPx": [
-     163,
-     131
-    ]
-   }
+   ]
   },
   "boss.walk.3": {
    "atlas": "boss",
    "index": 9,
-   "tip": {
-    "tip": [
-     184,
-     126
-    ],
-    "fwd": 72,
-    "height": 45
-   },
-   "holes": 0,
+   "tip": [
+    20.0,
+    14.6
+   ],
+   "holes": 101,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     68,
-     46
-    ],
-    "topMost": [
-     40,
-     59
-    ],
-    "lowMost": [
-     68,
-     46
-    ],
-    "tipPx": [
-     180,
-     125
-    ]
-   }
+   ]
   },
   "boss.walk.4": {
    "atlas": "boss",
    "index": 10,
-   "tip": {
-    "tip": [
-     165,
-     133
-    ],
-    "fwd": 53,
-    "height": 38
-   },
-   "holes": 0,
+   "tip": [
+    11.6,
+    10.0
+   ],
+   "holes": 96,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     48,
-     40
-    ],
-    "topMost": [
-     21,
-     53
-    ],
-    "lowMost": [
-     48,
-     40
-    ],
-    "tipPx": [
-     160,
-     131
-    ]
-   }
+   ]
   },
   "boss.overhead.0": {
    "atlas": "boss",
    "index": 12,
-   "tip": {
-    "tip": [
-     158,
-     60
-    ],
-    "fwd": 46,
-    "height": 111
-   },
+   "tip": [
+    -35.4,
+    53.9
+   ],
    "holes": 0,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     43,
-     110
-    ],
-    "topMost": [
-     42,
-     110
-    ],
-    "lowMost": [
-     43,
-     110
-    ],
-    "tipPx": [
-     155,
-     61
-    ]
-   }
+   ]
   },
   "boss.overhead.1": {
    "atlas": "boss",
    "index": 13,
-   "tip": {
-    "tip": [
-     153,
-     163
-    ],
-    "fwd": 41,
-    "height": 8
-   },
-   "holes": 0,
+   "tip": [
+    -27.0,
+    89.4
+   ],
+   "holes": 108,
    "origin": [
     0.4375,
     0.8906
@@ -1971,562 +1726,210 @@
   "boss.overhead.2": {
    "atlas": "boss",
    "index": 14,
-   "tip": {
-    "tip": [
-     157,
-     163
-    ],
-    "fwd": 45,
-    "height": 8
-   },
-   "holes": 0,
+   "tip": [
+    46.2,
+    13.9
+   ],
+   "holes": 79,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     17,
-     154
-    ],
-    "topMost": [
-     -3,
-     155
-    ],
-    "lowMost": [
-     17,
-     154
-    ],
-    "tipPx": [
-     129,
-     17
-    ]
-   }
+   ]
   },
   "boss.overhead.3": {
    "atlas": "boss",
    "index": 15,
-   "tip": {
-    "tip": [
-     181,
-     165
-    ],
-    "fwd": 69,
-    "height": 6
-   },
-   "holes": 0,
+   "tip": [
+    48.5,
+    10.8
+   ],
+   "holes": 82,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     65,
-     7
-    ],
-    "topMost": [
-     38,
-     30
-    ],
-    "lowMost": [
-     65,
-     7
-    ],
-    "tipPx": [
-     177,
-     164
-    ]
-   }
+   ]
   },
   "boss.overhead.4": {
    "atlas": "boss",
    "index": 16,
-   "tip": {
-    "tip": [
-     179,
-     165
-    ],
-    "fwd": 67,
-    "height": 6
-   },
-   "holes": 0,
+   "tip": [
+    3.1,
+    8.5
+   ],
+   "holes": 156,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     61,
-     7
-    ],
-    "topMost": [
-     27,
-     28
-    ],
-    "lowMost": [
-     61,
-     7
-    ],
-    "tipPx": [
-     173,
-     164
-    ]
-   }
+   ]
   },
   "boss.sweep.0": {
    "atlas": "boss",
    "index": 18,
-   "tip": {
-    "tip": [
-     159,
-     162
-    ],
-    "fwd": 47,
-    "height": 9
-   },
-   "holes": 0,
+   "tip": [
+    9.2,
+    11.6
+   ],
+   "holes": 258,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     -26,
-     62
-    ],
-    "topMost": [
-     -53,
-     68
-    ],
-    "lowMost": [
-     -26,
-     62
-    ],
-    "tipPx": [
-     86,
-     109
-    ]
-   }
+   ]
   },
   "boss.sweep.1": {
    "atlas": "boss",
    "index": 19,
-   "tip": {
-    "tip": [
-     157,
-     164
-    ],
-    "fwd": 45,
-    "height": 7
-   },
-   "holes": 0,
+   "tip": [
+    13.9,
+    12.3
+   ],
+   "holes": 341,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     -2,
-     61
-    ],
-    "topMost": [
-     -32,
-     66
-    ],
-    "lowMost": [
-     -2,
-     61
-    ],
-    "tipPx": [
-     110,
-     110
-    ]
-   }
+   ]
   },
   "boss.sweep.2": {
    "atlas": "boss",
    "index": 20,
-   "tip": {
-    "tip": [
-     203,
-     101
-    ],
-    "fwd": 91,
-    "height": 70
-   },
-   "holes": 0,
+   "tip": [
+    13.9,
+    16.9
+   ],
+   "holes": 446,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     85,
-     70
-    ],
-    "topMost": [
-     54,
-     70
-    ],
-    "lowMost": [
-     85,
-     70
-    ],
-    "tipPx": [
-     197,
-     101
-    ]
-   }
+   ]
   },
   "boss.sweep.3": {
    "atlas": "boss",
    "index": 21,
-   "tip": {
-    "tip": [
-     204,
-     101
-    ],
-    "fwd": 92,
-    "height": 70
-   },
-   "holes": 0,
+   "tip": [
+    19.3,
+    14.6
+   ],
+   "holes": 489,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     86,
-     70
-    ],
-    "topMost": [
-     56,
-     72
-    ],
-    "lowMost": [
-     86,
-     70
-    ],
-    "tipPx": [
-     198,
-     101
-    ]
-   }
+   ]
   },
   "boss.sweep.4": {
    "atlas": "boss",
    "index": 22,
-   "tip": {
-    "tip": [
-     187,
-     126
-    ],
-    "fwd": 75,
-    "height": 45
-   },
-   "holes": 0,
+   "tip": [
+    10.8,
+    13.9
+   ],
+   "holes": 238,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     70,
-     46
-    ],
-    "topMost": [
-     40,
-     55
-    ],
-    "lowMost": [
-     70,
-     46
-    ],
-    "tipPx": [
-     182,
-     125
-    ]
-   }
+   ]
   },
   "boss.big.0": {
    "atlas": "boss",
    "index": 24,
-   "tip": {
-    "tip": [
-     157,
-     96
-    ],
-    "fwd": 45,
-    "height": 75
-   },
-   "holes": 0,
+   "tip": [
+    4.6,
+    11.6
+   ],
+   "holes": 264,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     -38,
-     37
-    ],
-    "topMost": [
-     -41,
-     39
-    ],
-    "lowMost": [
-     -43,
-     33
-    ],
-    "tipPx": [
-     74,
-     134
-    ]
-   }
+   ]
   },
   "boss.big.1": {
    "atlas": "boss",
    "index": 25,
-   "tip": {
-    "tip": [
-     219,
-     73
-    ],
-    "fwd": 107,
-    "height": 98
-   },
+   "tip": [
+    -20.0,
+    33.1
+   ],
    "holes": 0,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     79,
-     143
-    ],
-    "topMost": [
-     78,
-     143
-    ],
-    "lowMost": [
-     79,
-     143
-    ],
-    "tipPx": [
-     191,
-     28
-    ]
-   }
+   ]
   },
   "boss.big.2": {
    "atlas": "boss",
    "index": 26,
-   "tip": {
-    "tip": [
-     146,
-     46
-    ],
-    "fwd": 34,
-    "height": 125
-   },
-   "holes": 0,
+   "tip": [
+    8.5,
+    30.8
+   ],
+   "holes": 149,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     -43,
-     140
-    ],
-    "topMost": [
-     -54,
-     143
-    ],
-    "lowMost": [
-     -43,
-     140
-    ],
-    "tipPx": [
-     69,
-     31
-    ]
-   }
+   ]
   },
   "boss.big.3": {
    "atlas": "boss",
    "index": 27,
-   "tip": {
-    "tip": [
-     150,
-     159
-    ],
-    "fwd": 38,
-    "height": 12
-   },
-   "holes": 0,
+   "tip": [
+    74.0,
+    64.7
+   ],
+   "holes": 73,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     32,
-     17
-    ],
-    "topMost": [
-     -4,
-     49
-    ],
-    "lowMost": [
-     32,
-     17
-    ],
-    "tipPx": [
-     144,
-     154
-    ]
-   }
+   ]
   },
   "boss.big.4": {
    "atlas": "boss",
    "index": 28,
-   "tip": {
-    "tip": [
-     198,
-     154
-    ],
-    "fwd": 86,
-    "height": 17
-   },
-   "holes": 0,
+   "tip": [
+    5.4,
+    16.9
+   ],
+   "holes": 259,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     80,
-     18
-    ],
-    "topMost": [
-     45,
-     26
-    ],
-    "lowMost": [
-     80,
-     18
-    ],
-    "tipPx": [
-     192,
-     153
-    ]
-   }
+   ]
   },
   "boss.extra.0": {
    "atlas": "boss",
    "index": 30,
-   "tip": {
-    "tip": [
-     173,
-     110
-    ],
-    "fwd": 61,
-    "height": 61
-   },
-   "holes": 0,
+   "tip": [
+    49.3,
+    32.4
+   ],
+   "holes": 79,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     54,
-     68
-    ],
-    "topMost": [
-     34,
-     85
-    ],
-    "lowMost": [
-     54,
-     68
-    ],
-    "tipPx": [
-     166,
-     103
-    ]
-   }
+   ]
   },
   "boss.extra.1": {
    "atlas": "boss",
    "index": 31,
-   "tip": {
-    "tip": [
-     179,
-     165
-    ],
-    "fwd": 67,
-    "height": 6
-   },
-   "holes": 0,
+   "tip": [
+    4.6,
+    11.6
+   ],
+   "holes": 264,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     61,
-     7
-    ],
-    "topMost": [
-     27,
-     28
-    ],
-    "lowMost": [
-     61,
-     7
-    ],
-    "tipPx": [
-     173,
-     164
-    ]
-   }
+   ]
   },
   "boss.extra.2": {
    "atlas": "boss",
    "index": 32,
-   "tip": {
-    "tip": [
-     163,
-     145
-    ],
-    "fwd": 51,
-    "height": 26
-   },
-   "holes": 0,
+   "tip": [
+    3.1,
+    8.5
+   ],
+   "holes": 156,
    "origin": [
     0.4375,
     0.8906
-   ],
-   "blade": {
-    "fwdMost": [
-     47,
-     27
-    ],
-    "topMost": [
-     19,
-     44
-    ],
-    "lowMost": [
-     47,
-     27
-    ],
-    "tipPx": [
-     159,
-     144
-    ]
-   }
+   ]
   },
   "boss1.idle.0": {
    "atlas": "boss1",
@@ -4480,6 +3883,110 @@
     128
    ],
    "holes": 0
+  },
+  "boss.idle.5": {
+   "atlas": "boss",
+   "index": 5,
+   "tip": [
+    23.1,
+    14.6
+   ],
+   "holes": 68,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
+  },
+  "boss.walk.5": {
+   "atlas": "boss",
+   "index": 11,
+   "tip": [
+    26.2,
+    16.2
+   ],
+   "holes": 57,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
+  },
+  "boss.overhead.5": {
+   "atlas": "boss",
+   "index": 17,
+   "tip": [
+    23.1,
+    14.6
+   ],
+   "holes": 68,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
+  },
+  "boss.sweep.5": {
+   "atlas": "boss",
+   "index": 23,
+   "tip": [
+    10.8,
+    11.6
+   ],
+   "holes": 259,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
+  },
+  "boss.big.5": {
+   "atlas": "boss",
+   "index": 29,
+   "tip": [
+    9.2,
+    10.8
+   ],
+   "holes": 256,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
+  },
+  "boss.extra.3": {
+   "atlas": "boss",
+   "index": 33,
+   "tip": [
+    35.4,
+    1.5
+   ],
+   "holes": 79,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
+  },
+  "boss.extra.4": {
+   "atlas": "boss",
+   "index": 34,
+   "tip": [
+    23.1,
+    14.6
+   ],
+   "holes": 68,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
+  },
+  "boss.extra.5": {
+   "atlas": "boss",
+   "index": 35,
+   "tip": [
+    23.1,
+    14.6
+   ],
+   "holes": 68,
+   "origin": [
+    0.4375,
+    0.8906
+   ]
   }
  },
  "geometry": {

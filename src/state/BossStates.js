@@ -555,7 +555,7 @@ export function createBossStates() {
             boss.setAirY(Math.sin(pp * Math.PI) * p.leapHeight);
             if (pp >= p.slashFxAt && !f.slashed) {
               f.slashed = true;
-              bossArcFx(boss, { kind: 'big', bladeHeight: 44, reach: 67 });
+              bossArcFx(boss, { kind: 'big', bladeHeight: 58, reach: 74 });
               playSfx(boss, 'swing');
             }
           }

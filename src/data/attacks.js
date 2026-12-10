@@ -38,7 +38,7 @@ export const STAGE = {
   IMPACT_RADIUS: TUNING.IMPACT_RADIUS, // 30（判定では +10 の許容が付く）
   SLASH_REACH: TUNING.SLASH_REACH,     // 82（斬りプロンプト表示も同じ）
   GUARD_DIST: 70,                      // ガード場面の間合い。刃先が約28px手前で止まる（2026-12-10 Kanato承認）
-  BIG_TIP: 62,                         // 大技の刃先距離（着地位置の計算用。新アトラス実測61.6）
+  BIG_TIP: 74,                         // 大技（突き込み）の刃先距離（Gemini素材実測74.0）
   COUNTER_DAMAGE: TUNING.COUNTER_DAMAGE,
   COUNTER_STAGGER: 0.55,               // カウンター成功時のボス硬直
   SLASH_STAGGER: 0.25,                 // 通常斬りが当たった時のボス硬直（チュートリアルボスのみ）
@@ -92,7 +92,7 @@ export const TUTORIAL_ATTACKS = {
     activeStart: 0.79,       // windup + 振り下ろし0.13 で着弾
     activeEnd: 0.79,
     recovery: 0.38,          // 剣を抜いた後の隙（刺さっている間は stuck が持つ）
-    reach: 50,               // 着弾点（ボス中心から前方50px）
+    reach: 47,               // 着弾点（Gemini素材実測: 振り下ろし刃先46〜48px）
     impactRadius: 30,
     heightBand: [0, 40],     // 足元が40pxより上（跳んでいる）なら当たらない
     bladeHeight: 0,
@@ -113,15 +113,15 @@ export const TUTORIAL_ATTACKS = {
     segments: [
       {
         name: 'slam', windup: 0.66, activeStart: 0.79, activeEnd: 0.79, segEnd: 0.79,
-        reach: 50, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 36, kind: 'oh',
+        reach: 47, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 36, kind: 'oh',
         animWindup: 'boss-overhead-raise', animActive: 'boss-overhead-swing',
       },
     ],
-    select: { bands: [{ min: 0, max: 90, w: 3 }] },        // reach+impactRadius+10=90 以内
-    selectSerious: [{ min: 0, max: 90, w: 1.4 }],
+    select: { bands: [{ min: 0, max: 87, w: 3 }] },        // reach+impactRadius+10=87 以内
+    selectSerious: [{ min: 0, max: 87, w: 1.4 }],
   },
 
-  // 横薙ぎ（段2）: 中段（腰〜胸）を水平に薙ぐ。跳んで刃の上を越える
+  // 前蹴り（段2・横薙ぎの代わり、2026-12-10 Kanato決定）: 腰の高さの蹴り。跳んで足の上を越える
   sweep: {
     id: 'sweep',
     kind: 'sw',
@@ -130,9 +130,9 @@ export const TUTORIAL_ATTACKS = {
     activeStart: 0.69,       // 振り始めから0.09で判定開始
     activeEnd: 0.76,
     recovery: 0.38,
-    reach: 68,               // 刃先66.3px（新アトラス実測）＋余裕
-    heightBand: [0, 58],     // 足元が58pxより上なら刃の上を越えている
-    bladeHeight: 54,
+    reach: 62,               // 蹴り足の先60.9px（Gemini素材実測）＋余裕
+    heightBand: [0, 40],     // 足元が40pxより上なら蹴り足を越えている（足の下端50px・ジャンプ頂点約54px）
+    bladeHeight: 50,        // 蹴り足の高さ（下端）
     damage: 1,
     guardCost: 30,
     counterable: true,
@@ -145,23 +145,23 @@ export const TUTORIAL_ATTACKS = {
     segments: [
       {
         name: 'sweep', windup: 0.6, activeStart: 0.69, activeEnd: 0.76, segEnd: 0.84,
-        reach: 68, heightBand: [0, 58], damage: 1, guardCost: 30, kind: 'sw',
+        reach: 62, heightBand: [0, 40], damage: 1, guardCost: 30, kind: 'sw',
         animWindup: 'boss-sweep-windup', animActive: 'boss-sweep',
       },
     ],
-    select: { bands: [{ min: 0, max: 67, w: 2.6 }] },      // 距離68未満
+    select: { bands: [{ min: 0, max: 61, w: 2.6 }] },      // 距離62未満
   },
 
-  // ガードブレイクの大技（段4）: 跳躍して振り下ろす。膝立ちのプレイヤーは避けられない
+  // ガードブレイクの大技（段4）: 突き込む（2026-12-10 Kanato決定）。膝立ちのプレイヤーは避けられない
   // 実際の進行は TUTORIAL_PUNISH の時間表で駆動する（この件は数値の置き場）
   bigPunish: {
     id: 'bigPunish',
     kind: 'big',
-    windup: 0.85,            // 待ち0.6 + 振りかぶり0.25
-    activeStart: 1.34,       // 着地の時刻
-    activeEnd: 1.34,
-    recovery: 1.04,          // 着地の保持0.66 + 隙0.38
-    reach: 67,               // 刃先距離（着地はプレイヤーの61px手前）
+    windup: 0.85,            // 待ち0.6 + 引き0.25
+    activeStart: 1.15,       // 突きが当たる時刻
+    activeEnd: 1.15,
+    recovery: 0.75,          // 突き後の保持 + 隙0.38
+    reach: 74,               // 刃先距離（Gemini素材実測74.0。踏み込み位置はプレイヤーの66px手前）
     impactRadius: 30,
     heightBand: [0, 999],
     bladeHeight: 0,
@@ -194,8 +194,8 @@ export const TUTORIAL_ATTACKS = {
     counterable: true,
     guardable: true,
     cooldown: 2.6,
-    animWindup: 'boss-sweep-windup',
-    animActive: 'boss-sweep',
+    animWindup: 'boss-big-windup',
+    animActive: 'boss-big',
     animRecovery: 'boss-idle',
     freezePoint: null,
     segments: [
@@ -203,7 +203,7 @@ export const TUTORIAL_ATTACKS = {
         name: 'dash', windup: 0.36, activeStart: 0.36, activeEnd: 0.7, segEnd: 0.7,
         bodyRadius: 34, heightBand: [0, 50], damage: 1, guardCost: 36, kind: 'dash',
         advance: { speed: 1320 },
-        animWindup: 'boss-sweep-windup', animActive: 'boss-sweep',
+        animWindup: 'boss-big-windup', animActive: 'boss-big',
       },
     ],
     selectSerious: [{ min: 151, max: 279, w: 3 }, { min: 0, max: 150, w: 1.2 }],
@@ -226,8 +226,8 @@ export const TUTORIAL_ATTACKS = {
     counterable: true,
     guardable: true,
     cooldown: 3.0,
-    animWindup: 'boss-big-windup',
-    animActive: 'boss-big',
+    animWindup: 'boss-overhead-raise',
+    animActive: 'boss-overhead-swing',
     animRecovery: 'boss-idle',
     freezePoint: null,
     segments: [
@@ -236,7 +236,7 @@ export const TUTORIAL_ATTACKS = {
         bodyRadius: 46, heightBand: [0, 30], damage: 1, guardCost: 48, kind: 'leap',
         leap: { vy: -900, vx: 260, gravity: 4800 },
         shockwave: { speed: 390, life: 0.8, radius: 20, heightBand: [0, 26], damage: 1, guardCost: 30 },
-        animWindup: 'boss-big-windup', animActive: 'boss-big',
+        animWindup: 'boss-overhead-raise', animActive: 'boss-overhead-swing',
       },
     ],
     selectSerious: [{ min: 121, max: 249, w: 2.2 }, { min: 0, max: 120, w: 1 }],
@@ -275,17 +275,17 @@ export const TUTORIAL_ATTACKS = {
   },
 };
 
-// ガードブレイク大技の時間表（チュートリアルボス: 跳躍して振り下ろす）
+// ガードブレイク大技の時間表（チュートリアルボス: 突き込み）
 export const TUTORIAL_PUNISH = {
   wait: 0.6,          // 仰け反り→膝立ちの間、ボスは待つ
-  windupAt: 0.6,      // 振りかぶり開始
-  leapAt: 0.85,       // 跳躍開始
-  leapDur: 0.37,      // 跳躍の長さ
-  leapHeight: 88,     // 跳躍の最高点（地面からの高さ）
-  slashFxAt: 0.62,    // 跳躍の進行率がここを過ぎたら斬撃の弧
-  landAt: 1.34,       // 着地＝ダメージの時刻
-  endAt: 2.0,         // 大技の終わり（この後 recovery）
-  landOffset: 61,     // 着地位置: プレイヤーの61px手前（刃先67pxが届く）
+  windupAt: 0.6,      // 引き開始
+  leapAt: 0.85,       // 踏み込み開始
+  leapDur: 0.3,       // 踏み込みの長さ
+  leapHeight: -6,     // 踏み込み中の沈み（突きの高さを膝立ちの頭に合わせる）
+  slashFxAt: 0.8,     // 踏み込みの進行率がここを過ぎたら斬撃の弧
+  landAt: 1.15,       // 突き＝ダメージの時刻
+  endAt: 1.9,         // 大技の終わり（この後 recovery）
+  landOffset: 66,     // 踏み込み位置: プレイヤーの66px手前（刃先74pxが届く）
   damage: 2,
   recovery: 0.38,
   animWindup: 'boss-big-windup',
@@ -616,16 +616,16 @@ export const TUTORIAL_SCENES = [
   {
     id: 1, // 振り下ろし → ステップ → 近づいて斬る
     playerX: 330, bossX: 720,
-    walkTargetOffset: 50,      // 着弾点にプレイヤーが立つ位置まで歩く
+    walkTargetOffset: 47,      // 着弾点にプレイヤーが立つ位置まで歩く（振り下ろし着弾点47px）
     camZoom: 1.45,
     camZoomApproach: TUNING.CAMERA_APPROACH_ZOOM, // 1.25
     attackId: 'overhead', windupOverride: 0.8, freeze: 'windupEnd',
     expected: 'step', afterSwing: 'approach', successSfx: false,
   },
   {
-    id: 2, // 横薙ぎ → ジャンプ → 近づいて斬る
+    id: 2, // 前蹴り → ジャンプ → 近づいて斬る
     playerX: 350, bossX: 720,
-    walkTargetOffset: 46,      // 体が離れて見える位置で止まる（刃先はプレイヤーを越える）
+    walkTargetOffset: 46,      // 体が離れて見える位置で止まる（蹴り足はプレイヤーを越える）
     camZoom: 1.45,
     attackId: 'sweep', windupOverride: 0.78, freeze: 'windupEnd',
     expected: 'jump', afterSwing: 'opening', successSfx: true,

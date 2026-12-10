@@ -54,18 +54,21 @@ export const ANIMATIONS = [
   { key: 'player-gbreak-kneel', atlas: 'player', frames: [P(9, 5)], frameRate: 1, repeat: 0 },
   { key: 'player-gbreak-recoil', atlas: 'player', frames: [P(9, 0), P(9, 1), P(9, 2), P(9, 3)], frameRate: 12, repeat: 0 },
 
-  // ---- tutorial boss ----
-  { key: 'boss-idle', atlas: 'boss', frames: [0, 1, 2, 3, 4].map(c => B(0, c)), frameRate: 6, repeat: -1 },
-  { key: 'boss-walk', atlas: 'boss', frames: [0, 1, 2, 3, 4].map(c => B(1, c)), frameRate: 9, repeat: -1 },
-  { key: 'boss-overhead-raise', atlas: 'boss', frames: [B(2, 0), B(2, 1), B(2, 2)], frameRate: 9, repeat: 0 },
-  { key: 'boss-overhead-mid', atlas: 'boss', frames: [B(5, 0)], frameRate: 1, repeat: 0 }, // mid-descent freeze frame
-  { key: 'boss-overhead-stuck', atlas: 'boss', frames: [B(2, 3)], frameRate: 1, repeat: 0 },
+  // ---- tutorial boss (Gemini art: horned helmet + shield, tools/build_boss_gemini.py) ----
+  // rows: 0 idle 1 walk 2 overhead(ready,raise,strike,strike,recover,idle)
+  //       3 kick(ready,knee,knee,kick,retract,idle) 4 big(crouch,pullback,recover,thrust,recover,idle)
+  //       5 extra[oh-mid, stagger1, stagger2, stuck, -, -]
+  { key: 'boss-idle', atlas: 'boss', frames: [0, 1, 2, 3, 4, 5].map(c => B(0, c)), frameRate: 5, repeat: -1 },
+  { key: 'boss-walk', atlas: 'boss', frames: [0, 1, 2, 3, 4, 5].map(c => B(1, c)), frameRate: 9, repeat: -1 },
+  { key: 'boss-overhead-raise', atlas: 'boss', frames: [B(2, 0), B(2, 1)], frameRate: 9, repeat: 0 },
+  { key: 'boss-overhead-mid', atlas: 'boss', frames: [B(5, 0)], frameRate: 1, repeat: 0 }, // mid-descent freeze frame (blade rotated up)
+  { key: 'boss-overhead-stuck', atlas: 'boss', frames: [B(5, 3)], frameRate: 1, repeat: 0 }, // blade tip rotated to ground
   { key: 'boss-overhead-pull', atlas: 'boss', frames: [B(2, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss-sweep-windup', atlas: 'boss', frames: [B(3, 0), B(3, 1)], frameRate: 9, repeat: 0 },
-  { key: 'boss-sweep-active', atlas: 'boss', frames: [B(3, 2), B(3, 3)], frameRate: 12, repeat: 0 }, // mid-level horizontal blade
+  { key: 'boss-sweep-windup', atlas: 'boss', frames: [B(3, 0), B(3, 1), B(3, 2)], frameRate: 9, repeat: 0 }, // front-kick knee raise
+  { key: 'boss-sweep-active', atlas: 'boss', frames: [B(3, 3)], frameRate: 12, repeat: 0 }, // kick extended (waist height)
   { key: 'boss-sweep-follow', atlas: 'boss', frames: [B(3, 4)], frameRate: 1, repeat: 0 },
   { key: 'boss-big-crouch', atlas: 'boss', frames: [B(4, 0)], frameRate: 1, repeat: 0 },
-  { key: 'boss-big-leap', atlas: 'boss', frames: [B(4, 1), B(4, 2)], frameRate: 9, repeat: 0 },
+  { key: 'boss-big-leap', atlas: 'boss', frames: [B(4, 3)], frameRate: 9, repeat: 0 }, // lunge thrust
   { key: 'boss-big-descend', atlas: 'boss', frames: [B(4, 3)], frameRate: 1, repeat: 0 },
   { key: 'boss-big-land', atlas: 'boss', frames: [B(4, 4)], frameRate: 1, repeat: 0 },
   { key: 'boss-stagger', atlas: 'boss', frames: [B(5, 1), B(5, 2)], frameRate: 8, repeat: 0 },
@@ -94,10 +97,10 @@ export const ANIMATIONS = [
   { key: 'fx-boss1-overhead', atlas: 'boss1-fx', frames: [0, 1, 2, 3].map(c => F(1, c)), frameRate: 16, repeat: 0 },
   { key: 'fx-boss1-sweep', atlas: 'boss1-fx', frames: [0, 1, 2, 3].map(c => F(2, c)), frameRate: 16, repeat: 0 },
   // ---- 攻撃フェーズ別（BossStates が使う名前） ----
-  { key: 'boss-overhead-swing', atlas: 'boss', frames: [B(2, 3)], frameRate: 1, repeat: 0 },
-  { key: 'boss-sweep', atlas: 'boss', frames: [B(3, 2), B(3, 3), B(3, 4)], frameRate: 12, repeat: 0 },
-  { key: 'boss-big-windup', atlas: 'boss', frames: [B(4, 0)], frameRate: 1, repeat: 0 },
-  { key: 'boss-big', atlas: 'boss', frames: [B(4, 1), B(4, 2), B(4, 3), B(4, 4)], frameRate: 10, repeat: 0 },
+  { key: 'boss-overhead-swing', atlas: 'boss', frames: [B(2, 2)], frameRate: 1, repeat: 0 },
+  { key: 'boss-sweep', atlas: 'boss', frames: [B(3, 3), B(3, 4)], frameRate: 12, repeat: 0 },
+  { key: 'boss-big-windup', atlas: 'boss', frames: [B(4, 0), B(4, 1)], frameRate: 9, repeat: 0 },
+  { key: 'boss-big', atlas: 'boss', frames: [B(4, 3), B(4, 4)], frameRate: 10, repeat: 0 },
   { key: 'boss1-thrust1-windup', atlas: 'boss1', frames: [B1(2, 0), B1(2, 1)], frameRate: 9, repeat: 0 },
   { key: 'boss1-thrust1-recovery', atlas: 'boss1', frames: [B1(2, 4)], frameRate: 1, repeat: 0 },
   { key: 'boss1-thrust2-windup', atlas: 'boss1', frames: [B1(3, 0), B1(3, 1)], frameRate: 9, repeat: 0 },
