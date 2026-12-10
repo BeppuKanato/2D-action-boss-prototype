@@ -20,6 +20,24 @@
   .bdot{width:11px;height:11px;border-radius:50%;border:2px solid rgba(255,255,255,.6)}
   .bdot.on{background:#ff6b6b;border-color:#ffb3b3}
   #snd{pointer-events:auto;background:rgba(20,26,42,.85);color:#eef1f8;border:1.5px solid rgba(255,255,255,.4);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+  #hudbtns{display:flex;gap:8px}
+  #cfg{pointer-events:auto;background:rgba(20,26,42,.85);color:#eef1f8;border:1.5px solid rgba(255,255,255,.4);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+  #settings{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,8,14,.78);z-index:30;border-radius:10px}
+  #settings[hidden]{display:none}
+  #cfgpanel{background:rgba(14,19,32,.97);border:1.5px solid rgba(255,255,255,.35);border-radius:12px;padding:18px 22px;width:min(480px,92%);max-height:92%;overflow-y:auto}
+  #cfgpanel h2{font-size:19px;letter-spacing:.1em;margin-bottom:6px}
+  #gpstatus{font-size:12.5px;color:#aeb8cf;margin-bottom:12px}
+  .cfgrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .cfgrow .aname{width:104px;font-size:14px}
+  .cfgcell{flex:1;background:rgba(24,32,52,.9);color:#eef1f8;border:1.5px solid rgba(255,255,255,.35);border-radius:8px;padding:7px 6px;font-size:13.5px;cursor:pointer;text-align:center}
+  .cfgcell:hover{border-color:#ffd166}
+  .cfgcell.waiting{border-color:#ffd166;background:rgba(80,64,20,.9);color:#ffd166}
+  .cfghead{display:flex;gap:10px;padding:2px 0 6px;font-size:12px;color:#aeb8cf}
+  .cfghead .aname{width:104px}
+  .cfghead span{flex:1;text-align:center}
+  #cfgbtns{display:flex;gap:10px;justify-content:center;margin-top:16px}
+  .cfgbtn{background:#ffd166;color:#1a1f2e;border:none;border-radius:999px;padding:9px 22px;font-size:14px;font-weight:700;cursor:pointer}
+  .cfgbtn.sub{background:transparent;color:#eef1f8;border:1.5px solid rgba(255,255,255,.5)}
   #dialogue{position:absolute;left:50%;top:15%;transform:translateX(-50%);background:rgba(10,14,24,.88);border:1.5px solid rgba(255,255,255,.35);border-radius:10px;padding:8px 16px;font-size:16px;z-index:15;white-space:nowrap}
   #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(6,8,14,.72);z-index:10;border-radius:10px}
   #overlay h1{font-size:34px;letter-spacing:.12em}
@@ -45,9 +63,24 @@
         <div id="guardbar"><div id="guardfill"></div></div>
       </div>
       <div id="bossdots"></div>
-      <button id="snd">音 ON</button>
+      <div id="hudbtns">
+        <button id="cfg">設定</button>
+        <button id="snd">音 ON</button>
+      </div>
     </div>
     <div id="dialogue" hidden></div>
+    <div id="settings" hidden>
+      <div id="cfgpanel">
+        <h2>キー設定</h2>
+        <div id="gpstatus">コントローラー: 未接続</div>
+        <div class="cfghead"><div class="aname">アクション</div><span>キーボード</span><span>コントローラー</span></div>
+        <div id="cfgrows"></div>
+        <div id="cfgbtns">
+          <button class="cfgbtn sub" id="cfgReset">初期設定に戻す</button>
+          <button class="cfgbtn" id="cfgClose">閉じる</button>
+        </div>
+      </div>
+    </div>
     <div id="overlay">
       <h1 id="ovTitle">ボス戦試作</h1>
       <div class="btnrow" id="ovBtns">
@@ -107,22 +140,228 @@ var SFX={
 };
 document.getElementById('snd').addEventListener('click',function(){sndOn=!sndOn;this.textContent=sndOn?'音 ON':'音 OFF';ensureAudio();});
 
-// ================= input (with input buffer) =================
+// ================= input (keyboard remap + gamepad + touch, with input buffer) =================
 var act={},prevAct={},buffer={};
-var GUARD_KEY='KeyX';
-var GUARD_LABEL='X';
-var keymap={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',KeyZ:'slash',ShiftLeft:'step',ShiftRight:'step',KeyC:'counter',KeyR:'retry'};
-keymap[GUARD_KEY]='guard';
-addEventListener('keydown',function(e){var n=keymap[e.code];if(n){if(!act[n])buffer[n]=0.12;act[n]=true;ensureAudio();if(e.code==='Space'||e.code.indexOf('Arrow')===0)e.preventDefault();}});
-addEventListener('keyup',function(e){var n=keymap[e.code];if(n)act[n]=false;});
+var ACTIONS=[
+  {key:'left',   act:'left',   name:'左移動'},
+  {key:'right',  act:'right',  name:'右移動'},
+  {key:'jump',   act:'jump',   name:'ジャンプ'},
+  {key:'slash',  act:'slash',  name:'斬る'},
+  {key:'guard',  act:'guard',  name:'ガード'},
+  {key:'counter',act:'counter',name:'カウンター'},
+  {key:'step',   act:'step',   name:'ステップ'},
+  {key:'restart',act:'retry',  name:'リスタート'}
+];
+var ACT_OF={};ACTIONS.forEach(function(a){ACT_OF[a.key]=a.act;});
+var KB_DEFAULTS={left:'ArrowLeft',right:'ArrowRight',jump:'ArrowUp',slash:'KeyZ',guard:'KeyX',counter:'KeyC',step:'ShiftLeft',restart:'KeyR'};
+var GP_DEFAULTS={left:14,right:15,jump:0,slash:2,guard:4,counter:3,step:1,restart:9};
+var KEYMAP={},GP_BIND={};
+var kbAct={},gpAct={},touchAct={};
+var lastDevice='keyboard'; // 'keyboard' | 'gamepad' | 'touch'
+var settingsOpen=false;
+var cfgWait=null; // {action:'slash', device:'kb'|'gp'}
+var gpPrevButtons=[];
+function normCode(c){if(c==='ShiftRight')return 'ShiftLeft';if(c==='ControlRight')return 'ControlLeft';if(c==='AltRight')return 'AltLeft';return c;}
+function codeLabel(c){
+  if(!c)return '-';
+  var m={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl',ControlRight:'Ctrl',AltLeft:'Alt',AltRight:'Alt',Space:'Space',Enter:'Enter',Escape:'Esc',Tab:'Tab',Backspace:'BS',MetaLeft:'Meta',MetaRight:'Meta'};
+  if(m[c])return m[c];
+  if(c.indexOf('Key')===0)return c.slice(3);
+  if(c.indexOf('Digit')===0)return c.slice(5);
+  if(c.indexOf('Numpad')===0)return 'Num'+c.slice(6);
+  return c;
+}
+function gpLabel(i){
+  var m={0:'A',1:'B',2:'X',3:'Y',4:'L1',5:'R1',6:'L2',7:'R2',8:'Select',9:'Start',10:'L3',11:'R3',12:'↑',13:'↓',14:'←',15:'→',16:'Home'};
+  return (i in m)?m[i]:('B'+i);
+}
+function promptLabel(actionKey){
+  if(lastDevice==='gamepad')return gpLabel(GP_BIND[actionKey]);
+  return codeLabel(KEYMAP[actionKey]);
+}
+function saveBindings(){
+  try{localStorage.setItem('bossProtoKeymap',JSON.stringify({kb:KEYMAP,gp:GP_BIND}));}catch(e){}
+}
+function loadBindings(){
+  KEYMAP={};GP_BIND={};
+  ACTIONS.forEach(function(a){KEYMAP[a.key]=KB_DEFAULTS[a.key];GP_BIND[a.key]=GP_DEFAULTS[a.key];});
+  try{
+    var raw=localStorage.getItem('bossProtoKeymap');
+    if(!raw)return;
+    var d=JSON.parse(raw);
+    if(d&&d.kb)ACTIONS.forEach(function(a){var v=d.kb[a.key];if(typeof v==='string'&&v)KEYMAP[a.key]=normCode(v);});
+    if(d&&d.gp)ACTIONS.forEach(function(a){var v=d.gp[a.key];if(typeof v==='number'&&v>=0&&v<=32)GP_BIND[a.key]=v;});
+  }catch(e){}
+}
+function kbActionFor(code){
+  code=normCode(code);
+  for(var i=0;i<ACTIONS.length;i++)if(KEYMAP[ACTIONS[i].key]===code)return ACTIONS[i];
+  return null;
+}
+function assignKb(actionKey,code){
+  code=normCode(code);
+  var other=null;
+  ACTIONS.forEach(function(a){if(a.key!==actionKey&&KEYMAP[a.key]===code)other=a.key;});
+  if(other){var tmp=KEYMAP[other];KEYMAP[other]=KEYMAP[actionKey];KEYMAP[actionKey]=tmp;}
+  else KEYMAP[actionKey]=code;
+  saveBindings();refreshBindingUI();
+}
+function assignGp(actionKey,idx){
+  var other=null;
+  ACTIONS.forEach(function(a){if(a.key!==actionKey&&GP_BIND[a.key]===idx)other=a.key;});
+  if(other){var tmp=GP_BIND[other];GP_BIND[other]=GP_BIND[actionKey];GP_BIND[actionKey]=tmp;}
+  else GP_BIND[actionKey]=idx;
+  saveBindings();refreshBindingUI();
+}
+function clearAllInput(){
+  kbAct={};gpAct={};touchAct={};
+  ACTIONS.forEach(function(a){act[a.act]=false;prevAct[a.act]=false;});
+}
+addEventListener('keydown',function(e){
+  if(settingsOpen){
+    if(cfgWait&&cfgWait.device==='kb'){
+      e.preventDefault();
+      if(e.code!=='Escape')assignKb(cfgWait.action,e.code);
+      cfgWait=null;renderCfgRows();
+    }else if(e.code==='Escape'){
+      if(cfgWait){cfgWait=null;renderCfgRows();}else closeSettings();
+    }
+    return;
+  }
+  var a=kbActionFor(e.code);
+  if(a){
+    lastDevice='keyboard';
+    kbAct[a.act]=true;ensureAudio();
+    if(e.code==='Space'||e.code.indexOf('Arrow')===0||e.code==='Tab')e.preventDefault();
+  }
+});
+addEventListener('keyup',function(e){var a=kbActionFor(e.code);if(a)kbAct[a.act]=false;});
+addEventListener('blur',function(){clearAllInput();});
+document.querySelectorAll('.tbtn').forEach(function(btn){var name=btn.getAttribute('data-act');
+  function on(e){e.preventDefault();ensureAudio();lastDevice='touch';touchAct[name]=true;btn.classList.add('pressed');}
+  function off(e){if(e)e.preventDefault();touchAct[name]=false;btn.classList.remove('pressed');}
+  btn.addEventListener('touchstart',on,{passive:false});btn.addEventListener('touchend',off);btn.addEventListener('touchcancel',off);
+  btn.addEventListener('mousedown',on);btn.addEventListener('mouseup',off);btn.addEventListener('mouseleave',off);});
+// ---- gamepad ----
+function activeGamepad(){
+  try{
+    var gps=navigator.getGamepads?navigator.getGamepads():[];
+    for(var i=0;i<gps.length;i++)if(gps[i]&&gps[i].connected)return gps[i];
+  }catch(e){}
+  return null;
+}
+function pollGamepad(){
+  var gp=activeGamepad();
+  var next={};
+  if(gp){
+    var ax=(gp.axes&&gp.axes.length>0)?gp.axes[0]:0;
+    var stickL=ax<-0.35,stickR=ax>0.35;
+    var anyBtn=false;
+    ACTIONS.forEach(function(a){
+      var idx=GP_BIND[a.key];
+      var btn=(gp.buttons&&gp.buttons[idx])?gp.buttons[idx]:null;
+      var down=!!(btn&&(btn.pressed||btn.value>0.5));
+      if(down)anyBtn=true;
+      next[a.act]=down;
+    });
+    if(stickL){next.left=true;anyBtn=true;}
+    if(stickR){next.right=true;anyBtn=true;}
+    if(anyBtn&&!settingsOpen)lastDevice='gamepad';
+    if(anyBtn)ensureAudio();
+    // gamepad rebind capture: first newly pressed button assigns
+    if(settingsOpen&&cfgWait&&cfgWait.device==='gp'){
+      for(var bi=0;bi<(gp.buttons?gp.buttons.length:0);bi++){
+        var b=gp.buttons[bi];
+        var dn=!!(b&&(b.pressed||b.value>0.5));
+        if(dn&&!gpPrevButtons[bi]){
+          assignGp(cfgWait.action,bi);
+          cfgWait=null;renderCfgRows();
+          break;
+        }
+      }
+    }
+    gpPrevButtons=[];
+    if(gp.buttons)for(var j=0;j<gp.buttons.length;j++){var bb=gp.buttons[j];gpPrevButtons[j]=!!(bb&&(bb.pressed||bb.value>0.5));}
+  }else{
+    gpPrevButtons=[];
+  }
+  gpAct=next;
+  if(settingsOpen)updateGpStatus(gp);
+}
+function mergeInput(){
+  ACTIONS.forEach(function(a){
+    var m=!!(kbAct[a.act]||gpAct[a.act]||touchAct[a.act]);
+    if(m&&!act[a.act])buffer[a.act]=0.12;
+    act[a.act]=m;
+  });
+}
 function pressed(n){return act[n]&&!prevAct[n];}
 function buffered(n){return pressed(n)||(buffer[n]>0);}
 function consume(n){buffer[n]=0;}
-document.querySelectorAll('.tbtn').forEach(function(btn){var name=btn.getAttribute('data-act');
-  function on(e){e.preventDefault();ensureAudio();if(!act[name])buffer[name]=0.12;act[name]=true;btn.classList.add('pressed');}
-  function off(e){if(e)e.preventDefault();act[name]=false;btn.classList.remove('pressed');}
-  btn.addEventListener('touchstart',on,{passive:false});btn.addEventListener('touchend',off);btn.addEventListener('touchcancel',off);
-  btn.addEventListener('mousedown',on);btn.addEventListener('mouseup',off);btn.addEventListener('mouseleave',off);});
+// ---- settings UI ----
+function updateGpStatus(gp){
+  var el=document.getElementById('gpstatus');
+  if(!el)return;
+  el.textContent=gp?('コントローラー: 接続中（'+gp.id+'）'):'コントローラー: 未接続';
+}
+function renderCfgRows(){
+  var wrap=document.getElementById('cfgrows');
+  if(!wrap)return;
+  wrap.innerHTML='';
+  ACTIONS.forEach(function(a){
+    var row=document.createElement('div');row.className='cfgrow';
+    var nm=document.createElement('div');nm.className='aname';nm.textContent=a.name;row.appendChild(nm);
+    var kb=document.createElement('button');kb.className='cfgcell'+((cfgWait&&cfgWait.action===a.key&&cfgWait.device==='kb')?' waiting':'');
+    kb.textContent=(cfgWait&&cfgWait.action===a.key&&cfgWait.device==='kb')?'キーを押してください':codeLabel(KEYMAP[a.key]);
+    kb.setAttribute('data-cfg-action',a.key);kb.setAttribute('data-cfg-device','kb');
+    kb.addEventListener('click',function(){
+      if(cfgWait&&cfgWait.action===a.key&&cfgWait.device==='kb')cfgWait=null;
+      else cfgWait={action:a.key,device:'kb'};
+      renderCfgRows();
+    });
+    row.appendChild(kb);
+    var gp=document.createElement('button');gp.className='cfgcell'+((cfgWait&&cfgWait.action===a.key&&cfgWait.device==='gp')?' waiting':'');
+    gp.textContent=(cfgWait&&cfgWait.action===a.key&&cfgWait.device==='gp')?'ボタンを押してください':gpLabel(GP_BIND[a.key]);
+    gp.setAttribute('data-cfg-action',a.key);gp.setAttribute('data-cfg-device','gp');
+    gp.addEventListener('click',function(){
+      if(cfgWait&&cfgWait.action===a.key&&cfgWait.device==='gp')cfgWait=null;
+      else cfgWait={action:a.key,device:'gp'};
+      renderCfgRows();
+    });
+    row.appendChild(gp);
+    wrap.appendChild(row);
+  });
+}
+function updateKeysFooter(){
+  var el=document.getElementById('keys');
+  if(el)el.textContent=codeLabel(KEYMAP.left)+codeLabel(KEYMAP.right)+' 移動 ・ '+codeLabel(KEYMAP.jump)+' ジャンプ ・ '+codeLabel(KEYMAP.slash)+' 斬る ・ '+codeLabel(KEYMAP.guard)+' ガード ・ '+codeLabel(KEYMAP.counter)+' カウンター ・ '+codeLabel(KEYMAP.step)+' ステップ ・ '+codeLabel(KEYMAP.restart)+' リスタート';
+}
+function updateTouchLabels(){
+  var m={step:KEYMAP.step,counter:KEYMAP.counter,guard:KEYMAP.guard,slash:KEYMAP.slash,jump:KEYMAP.jump};
+  document.querySelectorAll('.tbtn').forEach(function(btn){
+    var n=btn.getAttribute('data-act');
+    if(m[n])btn.textContent=codeLabel(m[n]);
+  });
+}
+function refreshBindingUI(){
+  renderCfgRows();updateKeysFooter();updateTouchLabels();
+}
+function openSettings(){
+  settingsOpen=true;cfgWait=null;clearAllInput();
+  document.getElementById('settings').hidden=false;
+  renderCfgRows();updateGpStatus(activeGamepad());
+}
+function closeSettings(){
+  settingsOpen=false;cfgWait=null;clearAllInput();
+  document.getElementById('settings').hidden=true;
+}
+document.getElementById('cfg').addEventListener('click',function(){ensureAudio();openSettings();});
+document.getElementById('cfgClose').addEventListener('click',function(){closeSettings();});
+document.getElementById('cfgReset').addEventListener('click',function(){
+  ACTIONS.forEach(function(a){KEYMAP[a.key]=KB_DEFAULTS[a.key];GP_BIND[a.key]=GP_DEFAULTS[a.key];});
+  cfgWait=null;saveBindings();refreshBindingUI();
+});
+loadBindings();refreshBindingUI();
 
 // ================= spacing design =================
 // Heights: player 74px, boss 104px (ratio 1.41). Boss faces player; dir = facing.
@@ -1990,13 +2229,13 @@ function drawPrompts(){
   if(mode!=='tut')return;
   var wrong=wrongT>0;
   if(phase==='wait'){
-    if(scene===0)drawPrompt(player.x,player.y-105,'Shift',wrong);
-    else if(scene===1)drawPrompt(player.x,player.y-105,'↑',wrong);
-    else if(scene===2||scene===3)drawPrompt(player.x,player.y-105,GUARD_LABEL,wrong);
-    else if(scene===4)drawPrompt(player.x,player.y-105,'C',wrong);
+    if(scene===0)drawPrompt(player.x,player.y-105,promptLabel('step'),wrong);
+    else if(scene===1)drawPrompt(player.x,player.y-105,promptLabel('jump'),wrong);
+    else if(scene===2||scene===3)drawPrompt(player.x,player.y-105,promptLabel('guard'),wrong);
+    else if(scene===4)drawPrompt(player.x,player.y-105,promptLabel('counter'),wrong);
   }
   if(scene===0&&phase==='approach'&&distPB()<=SLASH_REACH){
-    drawPrompt(boss.x,boss.y-140,'Z',false);
+    drawPrompt(boss.x,boss.y-140,promptLabel('slash'),false);
   }
 }
 function render(){
@@ -2066,6 +2305,9 @@ function loop(ts){
   requestAnimationFrame(loop);
   if(!lastTs)lastTs=ts;
   var rawDt=Math.min(0.033,(ts-lastTs)/1000);lastTs=ts;
+  pollGamepad();
+  if(settingsOpen){render();for(var sa in act)prevAct[sa]=act[sa];return;}
+  mergeInput();
   var dt=rawDt;
   if(hitstop>0){hitstop-=rawDt;dt=rawDt*0.05;}
   else if(slowmoT>0){dt=rawDt*0.2;}
@@ -2108,6 +2350,10 @@ function loop(ts){
 }
 window.__dbg=function(){return{mode:mode,scene:scene,phase:phase,slowmoT:+slowmoT.toFixed(3),cineK:cine?+cine.k.toFixed(3):0,cineT:cine?+cine.t.toFixed(3):-1,camS:+cam.s.toFixed(3),effS:+lastEffS.toFixed(3),camX:Math.round(cam.x),pState:player.state,pPose:player.pose,gbIdx:player.state==='gbreak'?gbFrameIdx():-1,punishT:punishSeq?+punishSeq.t.toFixed(3):-1,bossState:boss.state,bPose:boss.pose,bFr:boss._bf?boss._bf.r+','+boss._bf.c:'',bTipX:boss._tip?Math.round(boss._tip.x):-1,bTipY:boss._tip?Math.round(boss._tip.y):-1,bDir:boss.dir,bossReady:bossReady,bfxReady:bfxReady,parryT:parrySeq?+parrySeq.t.toFixed(3):-1,parryPhase:parrySeq?parrySeq.phase:'',hp:player.hp,guard:Math.round(player.guard),guardOn:player.guardOn,ifr:+player.ifr.toFixed(2),bossDamage:bossDamage,px:Math.round(player.x),bx:Math.round(boss.x),b1Hp:boss.isB1?boss.hp:-1,b1Phase2:!!(boss.isB1&&boss.phase2),b1Ready:b1Ready,b1fxReady:b1fxReady};};
 window.__act=act;
+window.__keymap=function(){return{kb:KEYMAP,gp:GP_BIND,lastDevice:lastDevice,settingsOpen:settingsOpen};};
+window.__promptLabel=promptLabel;
+window.__openSettings=openSettings;
+window.__closeSettings=closeSettings;
 window.__start=startGame;
 window.__setupScene=setupScene;
 window.__startMixed=startMixed;
