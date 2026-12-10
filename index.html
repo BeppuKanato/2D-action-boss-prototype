@@ -1402,6 +1402,11 @@ function CF(c){var ht=CTR_HT[c];return{ctr:true,c:c,hand:ht[0],tip:ht[1]};}
 // Counter timing (instant type, Sekiro-like short stance): startup, active
 // window, whiff recovery. Movement is locked through stance + recovery.
 var CTR_STARTUP=0.05, CTR_ACTIVE_END=0.25, CTR_RECOVER_END=0.60;
+// The stance/iaido sheets draw the head ~33 cell px vs the idle sheet's ~41,
+// so counter frames are scaled up around the ground anchor until the head
+// diameter matches idle (stance 33*1.22 ~= 40). Without this the stance
+// read as a smaller squatting figure.
+var CTR_STANCE_SCALE=1.22, CTR_IAIDO_SCALE=1.16;
 function sheetFrameFor(ch){
   var st=ch.stateT||0;
   if(parrySeq){
@@ -1413,10 +1418,11 @@ function sheetFrameFor(ch){
   if(ch.pose==='parrySlashStart')return CF(8);
   if(ch.pose==='parrySlash')return CF(9);
   if(ch.state==='counter'||ch.pose==='counter'){
+    // stance sheet: f2 grip -> f3 moderate iaido stance (hold). f4 (deep wide
+    // squat) is not used: it read as squatting small at the boss's feet.
     if(st<0.025)return CF(1);
-    if(st<CTR_STARTUP)return CF(2);
-    if(st<CTR_ACTIVE_END)return CF(3);
-    return CF(st<0.42?1:0);
+    if(st<CTR_ACTIVE_END)return CF(2);
+    return CF(st<0.36?2:st<0.48?1:0);
   }
   if(ch.state==='slash'||ch.pose==='slash'){
     return CF(st<0.06?1:st<0.12?5:st<0.18?6:st<0.24?7:st<0.32?8:st<0.40?9:10);
@@ -1453,7 +1459,7 @@ function drawSheetPlayer(ch){
   var dir=ch.dir;
   var squashY=1-(ch.squash||0)*0.18;
   var groundY=ch.y-(ch.airY||0);
-  var S=SHEET_S;
+  var S=SHEET_S*(sf.ctr?(sf.c<=2?CTR_STANCE_SCALE:CTR_IAIDO_SCALE):1);
   if(ch.state==='gbreak'&&gbReady){
     var gi=gbFrameIdx();
     ch._hand={x:ch.x,y:ch.y-40};ch._tip={x:ch.x,y:ch.y-40};ch._swordAng=0;
@@ -2038,7 +2044,7 @@ function updateTut(dt){
     }
   }else if(scene===4){
     if(phase==='enter'){
-      var t4=player.x+OVERHEAD_REACH;
+      var t4=player.x+62; // a little wider than the impact point so the counter stance silhouette stays readable; impact radius still covers the player
       if(bossWalkTo(t4,dt,170)){phase='windup';phaseT=0;bossStartOverhead(0.76);cam.ts=1.5;cam.tx=(player.x+boss.x)/2;}
       updatePlayerCommon(dt);
     }else if(phase==='windup'){
@@ -2313,9 +2319,13 @@ function render(){
     ctx.restore();
   });
   drawTrails();
-  // boss first, then player (blink when invincible)
+  // boss first, then player (blink when invincible). During the counter
+  // stance the player is drawn after the boss effects instead, so the
+  // stance silhouette stays readable over the boss's slash arc.
+  var playerBlink=(player.ifr>0&&Math.floor(time*18)%2===0);
+  var stanceLate=(player.state==='counter'&&!playerBlink);
   drawFigure(boss,true);
-  if(!(player.ifr>0&&Math.floor(time*18)%2===0)){drawFigure(player,false);drawGuardArc();}
+  if(!playerBlink&&!stanceLate){drawFigure(player,false);drawGuardArc();}
   // shockwaves
   shockwaves.forEach(function(s){
     ctx.fillStyle='rgba(255,190,120,0.8)';
@@ -2323,6 +2333,7 @@ function render(){
   });
   // parry impact effects (drawn over the figures: the biggest success moment in combat)
   drawFxList();drawBfxList();drawB1fxList();
+  if(stanceLate)drawFigure(player,false);
   // particles
   particles.forEach(function(p){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();});
   ctx.globalAlpha=1;
