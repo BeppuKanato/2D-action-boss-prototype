@@ -22,6 +22,16 @@ export function createPlayerStates() {
       },
     },
 
+    // ジャンプ予備動作: しゃがみコマを0.05秒見せてから跳ぶ
+    'jump-crouch': {
+      update(p, dt) {
+        if (p.state.timeInState >= 0.05) {
+          if (p.jump.tryJump()) p.state.change('jump');
+          else p.state.change('idle');
+        }
+      },
+    },
+
     jump: {
       enter(p) { /* ジャンプ開始は JumpComponent 側で済んでいる */ },
       update(p, dt) {
@@ -37,7 +47,14 @@ export function createPlayerStates() {
           const mv = p.moveDir();
           if (p.step.tryStart(mv !== 0 ? mv : -p.facing)) { p.state.change('step'); return; }
         }
-        if (p.physics.grounded) p.state.change(p.moveDir() !== 0 ? 'walk' : 'idle');
+        if (p.physics.grounded) p.state.change('land');
+      },
+    },
+
+    // 着地: 着地コマを0.1秒保持してからアイドルへ（Kanato承認済みの繋ぎ）
+    land: {
+      update(p, dt) {
+        if (p.state.timeInState >= 0.1) p.state.change(p.moveDir() !== 0 ? 'walk' : 'idle');
       },
     },
 

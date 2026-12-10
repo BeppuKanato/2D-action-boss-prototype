@@ -6,7 +6,9 @@
 const STATE_ANIM = {
   idle: 'player-idle',
   walk: 'player-walk',
-  jump: 'player-jump',
+  jump: 'player-jump-rise',
+  'jump-crouch': 'player-jump-crouch',
+  land: 'player-jump-land',
   step: 'player-step',
   slash: 'player-iaido',
   stance: 'player-stance-hold',
@@ -41,8 +43,14 @@ export class AnimationComponent {
   }
 
   // 状態名から再生する。構え入り等の一回ものは呼び出し側で playOnce を使う
-  update(stateName, facing) {
+  update(stateName, facing, vy = 0) {
     this.sprite.setFlipX(facing < 0);
+    if (stateName === 'jump') {
+      // 縦速度でコマを選ぶ: 上昇→頂点→落下
+      const key = vy < -140 ? 'player-jump-rise' : (vy > 140 ? 'player-jump-fall' : 'player-jump-peak');
+      this.play(key);
+      return;
+    }
     this.play(STATE_ANIM[stateName]);
   }
 

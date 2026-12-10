@@ -161,7 +161,7 @@ export class Player {
       this.state.change('jump');
     }
 
-    this.anim.update(this.state.currentName, this.facing);
+    this.anim.update(this.state.currentName, this.facing, this.physics.vy);
     // 被弾直後の点滅（無敵時間の表示）
     this.sprite.setAlpha(this.health.invincible && this.alive ? (Math.floor(time / 80) % 2 ? 0.45 : 1) : 1);
   }
