@@ -52,13 +52,13 @@ export class Player {
     this.inputEnabled = true;
     this.bossRef = null;
 
-    // 着地・ジャンプ・ステップの演出
+    // 着地・ジャンプ・ステップの演出（砂埃は蹴り足／足元に小さく）
     this._onLand = ({ hard, x: lx }) => {
-      this.fx.dust(lx, hard ? 9 : 5);
+      this.fx.dustSmall(lx);
       if (hard) this.sound.land();
     };
-    this._onJump = ({ x: jx }) => { this.fx.dust(jx, 5); this.sound.jump(); };
-    this._onStep = ({ x: sx }) => { this.fx.dust(sx, 6); this.sound.step(); };
+    this._onJump = ({ x: jx }) => { this.fx.dustSmall(jx - this.facing * 10); this.sound.jump(); };
+    this._onStep = ({ x: sx }) => { this.fx.dustSmall(sx - this.facing * 12); this.sound.step(); };
     EventBus.on(Events.LAND, this._onLand);
     EventBus.on(Events.JUMP, this._onJump);
     EventBus.on(Events.STEP, this._onStep);

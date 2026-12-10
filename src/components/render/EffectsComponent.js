@@ -70,6 +70,18 @@ export class EffectsComponent {
     this.spark(x, y, true);
   }
 
+  // 小さな砂埃（dust3: 蹴り足・着地の控えめな煙。表示幅約46px）
+  dustSmall(x) {
+    if (this.hasFxTexture && this.scene.anims.exists('fx-dust-small')) {
+      const s = this.scene.add.sprite(x, TUNING.GROUND_Y + 2, 'effects')
+        .setOrigin(0.5, 228 / 256).setDepth(40).setScale(0.28); // 煙そのものが約48px幅になる倍率
+      s.play('fx-dust-small');
+      this.scene.tweens.add({ targets: s, alpha: 0, duration: 340, onComplete: () => s.destroy() });
+      return;
+    }
+    this.dust(x, 3);
+  }
+
   // 着地・ステップの砂煙
   dust(x, n = 6) {
     if (this.hasFxTexture && this.scene.anims.exists('fx-dust')) {

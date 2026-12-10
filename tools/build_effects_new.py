@@ -127,11 +127,27 @@ def main():
         frame = sp.crop((c * 200, 0, c * 200 + 200, 200))
         atlas.paste(cell_center(frame), (c * CELL, 4 * CELL))
 
+    # row 3 = subtle player dust (dust3, 160px frames; ground anchor bottom y=228)
+    # (row 3 was the unused attack-arc row; arcs are baked into the sprites)
+    du = Image.open(f'{FX_SRC}/dust3.png').convert('RGBA')
+    for c in range(4):
+        frame = du.crop((c * 160, 0, c * 160 + 160, 160))
+        frame = frame.crop(frame.getbbox())  # trim empty margin so the puff sits on the ground line
+        # dust3 alpha is very low (max 86-200); boost so the puff is visible on the dark stage
+        fa = np.array(frame).astype(np.int16)
+        fa[..., 3] = np.minimum(255, fa[..., 3] * 1.4).astype(np.uint8)
+        frame = Image.fromarray(fa.astype('uint8'), 'RGBA')
+        cell = Image.new('RGBA', (CELL, CELL), (0, 0, 0, 0))
+        k = 170 / frame.size[0]
+        img = frame.resize((round(frame.size[0] * k), round(frame.size[1] * k)), Image.LANCZOS)
+        cell.paste(img, ((CELL - img.size[0]) // 2, 228 - img.size[1]), img)
+        atlas.paste(cell, (c * CELL, 3 * CELL))
+
     buf = io.BytesIO()
     atlas.save(buf, format='PNG', optimize=True)
     b64 = base64.b64encode(buf.getvalue()).decode()
-    out = ("// effects atlas (256x256 cells, 4x['spark', 'guard', 'dust', 'attack', 'counter-spark'], 20 frames)\n"
-           "// row 4 (counter spark) rebuilt by tools/build_effects_new.py; rows 0-3 unchanged\n"
+    out = ("// effects atlas (256x256 cells, 4x['spark', 'guard', 'dust', 'dust-small', 'counter-spark'], 20 frames)\n"
+           "// rows 3-4 rebuilt by tools/build_effects_new.py; rows 0-2 unchanged\n"
            "export const effects = {\n"
            "  name: 'effects',\n"
            "  frameWidth: 256,\n"
