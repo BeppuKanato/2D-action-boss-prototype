@@ -61,14 +61,14 @@
         <div class="tbtn" data-act="step">Shift</div>
       </div>
       <div class="tgrp">
-        <div class="tbtn" data-act="counter">U</div>
-        <div class="tbtn" data-act="guard">K</div>
-        <div class="tbtn" data-act="slash">J</div>
-        <div class="tbtn" data-act="jump">Space</div>
+        <div class="tbtn" data-act="counter">C</div>
+        <div class="tbtn" data-act="guard">X</div>
+        <div class="tbtn" data-act="slash">Z</div>
+        <div class="tbtn" data-act="jump">↑</div>
       </div>
     </div>
   </div>
-  <div id="keys">←→ / A D ・ Shift / L ・ Space ・ J / X ・ K / S ・ U / C ・ R</div>
+  <div id="keys">←→ 移動 ・ ↑ ジャンプ ・ Z 斬る ・ X ガード ・ C カウンター ・ Shift ステップ ・ R</div>
 </div>
 <script>
 (function(){
@@ -109,7 +109,10 @@ document.getElementById('snd').addEventListener('click',function(){sndOn=!sndOn;
 
 // ================= input (with input buffer) =================
 var act={},prevAct={},buffer={};
-var keymap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ShiftLeft:'step',ShiftRight:'step',KeyL:'step',Space:'jump',KeyJ:'slash',KeyX:'slash',KeyK:'guard',KeyS:'guard',KeyU:'counter',KeyC:'counter',KeyR:'retry'};
+var GUARD_KEY='KeyX';
+var GUARD_LABEL='X';
+var keymap={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',KeyZ:'slash',ShiftLeft:'step',ShiftRight:'step',KeyC:'counter',KeyR:'retry'};
+keymap[GUARD_KEY]='guard';
 addEventListener('keydown',function(e){var n=keymap[e.code];if(n){if(!act[n])buffer[n]=0.12;act[n]=true;ensureAudio();if(e.code==='Space'||e.code.indexOf('Arrow')===0)e.preventDefault();}});
 addEventListener('keyup',function(e){var n=keymap[e.code];if(n)act[n]=false;});
 function pressed(n){return act[n]&&!prevAct[n];}
@@ -1988,12 +1991,12 @@ function drawPrompts(){
   var wrong=wrongT>0;
   if(phase==='wait'){
     if(scene===0)drawPrompt(player.x,player.y-105,'Shift',wrong);
-    else if(scene===1)drawPrompt(player.x,player.y-105,'Space',wrong);
-    else if(scene===2||scene===3)drawPrompt(player.x,player.y-105,'K',wrong);
-    else if(scene===4)drawPrompt(player.x,player.y-105,'U',wrong);
+    else if(scene===1)drawPrompt(player.x,player.y-105,'↑',wrong);
+    else if(scene===2||scene===3)drawPrompt(player.x,player.y-105,GUARD_LABEL,wrong);
+    else if(scene===4)drawPrompt(player.x,player.y-105,'C',wrong);
   }
   if(scene===0&&phase==='approach'&&distPB()<=SLASH_REACH){
-    drawPrompt(boss.x,boss.y-140,'J',false);
+    drawPrompt(boss.x,boss.y-140,'Z',false);
   }
 }
 function render(){
