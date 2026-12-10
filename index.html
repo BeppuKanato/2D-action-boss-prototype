@@ -171,12 +171,20 @@ function codeLabel(c){
   if(c.indexOf('Numpad')===0)return 'Num'+c.slice(6);
   return c;
 }
-function gpLabel(i){
+function gpIsStandard(){
+  var gp=activeGamepad();
+  if(!gp)return true; // no pad connected: fall back to standard labels
+  return gp.mapping==='standard';
+}
+function gpLabel(i,actionKey,forPrompt){
   var m={0:'A',1:'B',2:'X',3:'Y',4:'L1',5:'R1',6:'L2',7:'R2',8:'Select',9:'Start',10:'L3',11:'R3',12:'↑',13:'↓',14:'←',15:'→',16:'Home'};
-  return (i in m)?m[i]:('B'+i);
+  if(gpIsStandard())return (i in m)?m[i]:('B'+i);
+  // non-standard mapping (e.g. DirectInput): number the buttons; keep dpad arrows for the default movement bindings
+  if((actionKey==='left'&&i===14)||(actionKey==='right'&&i===15))return m[i];
+  return forPrompt?String(i+1):('ボタン'+(i+1));
 }
 function promptLabel(actionKey){
-  if(lastDevice==='gamepad')return gpLabel(GP_BIND[actionKey]);
+  if(lastDevice==='gamepad')return gpLabel(GP_BIND[actionKey],actionKey,true);
   return codeLabel(KEYMAP[actionKey]);
 }
 function saveBindings(){
@@ -299,10 +307,21 @@ function pressed(n){return act[n]&&!prevAct[n];}
 function buffered(n){return pressed(n)||(buffer[n]>0);}
 function consume(n){buffer[n]=0;}
 // ---- settings UI ----
+var gpStdShown=true;
 function updateGpStatus(gp){
   var el=document.getElementById('gpstatus');
   if(!el)return;
-  el.textContent=gp?('コントローラー: 接続中（'+gp.id+'）'):'コントローラー: 未接続';
+  if(!gp){
+    el.textContent='コントローラー: 未接続';
+    if(gpStdShown!==true){gpStdShown=true;renderCfgRows();}
+    return;
+  }
+  var name=String(gp.id||'').split('(')[0].trim()||gp.id;
+  var std=gp.mapping==='standard';
+  el.textContent=std
+    ?('コントローラー: 接続中（'+name+'）標準マッピング（XInput）')
+    :('コントローラー: 接続中（'+name+'）非標準マッピング（DirectInput）。ボタン番号で表示します。XInputモードに切り替えるとA/B/X/Y表記になります');
+  if(std!==gpStdShown){gpStdShown=std;renderCfgRows();}
 }
 function renderCfgRows(){
   var wrap=document.getElementById('cfgrows');
@@ -321,7 +340,7 @@ function renderCfgRows(){
     });
     row.appendChild(kb);
     var gp=document.createElement('button');gp.className='cfgcell'+((cfgWait&&cfgWait.action===a.key&&cfgWait.device==='gp')?' waiting':'');
-    gp.textContent=(cfgWait&&cfgWait.action===a.key&&cfgWait.device==='gp')?'ボタンを押してください':gpLabel(GP_BIND[a.key]);
+    gp.textContent=(cfgWait&&cfgWait.action===a.key&&cfgWait.device==='gp')?'ボタンを押してください':gpLabel(GP_BIND[a.key],a.key,false);
     gp.setAttribute('data-cfg-action',a.key);gp.setAttribute('data-cfg-device','gp');
     gp.addEventListener('click',function(){
       if(cfgWait&&cfgWait.action===a.key&&cfgWait.device==='gp')cfgWait=null;
@@ -2350,7 +2369,7 @@ function loop(ts){
 }
 window.__dbg=function(){return{mode:mode,scene:scene,phase:phase,slowmoT:+slowmoT.toFixed(3),cineK:cine?+cine.k.toFixed(3):0,cineT:cine?+cine.t.toFixed(3):-1,camS:+cam.s.toFixed(3),effS:+lastEffS.toFixed(3),camX:Math.round(cam.x),pState:player.state,pPose:player.pose,gbIdx:player.state==='gbreak'?gbFrameIdx():-1,punishT:punishSeq?+punishSeq.t.toFixed(3):-1,bossState:boss.state,bPose:boss.pose,bFr:boss._bf?boss._bf.r+','+boss._bf.c:'',bTipX:boss._tip?Math.round(boss._tip.x):-1,bTipY:boss._tip?Math.round(boss._tip.y):-1,bDir:boss.dir,bossReady:bossReady,bfxReady:bfxReady,parryT:parrySeq?+parrySeq.t.toFixed(3):-1,parryPhase:parrySeq?parrySeq.phase:'',hp:player.hp,guard:Math.round(player.guard),guardOn:player.guardOn,ifr:+player.ifr.toFixed(2),bossDamage:bossDamage,px:Math.round(player.x),bx:Math.round(boss.x),b1Hp:boss.isB1?boss.hp:-1,b1Phase2:!!(boss.isB1&&boss.phase2),b1Ready:b1Ready,b1fxReady:b1fxReady};};
 window.__act=act;
-window.__keymap=function(){return{kb:KEYMAP,gp:GP_BIND,lastDevice:lastDevice,settingsOpen:settingsOpen};};
+window.__keymap=function(){var gp=activeGamepad();return{kb:KEYMAP,gp:GP_BIND,lastDevice:lastDevice,settingsOpen:settingsOpen,gpMapping:gp?gp.mapping:null,gpStandard:gpIsStandard(),gpId:gp?gp.id:null};};
 window.__promptLabel=promptLabel;
 window.__openSettings=openSettings;
 window.__closeSettings=closeSettings;
