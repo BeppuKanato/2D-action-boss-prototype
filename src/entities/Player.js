@@ -172,7 +172,8 @@ export class Player {
     if (HitboxComponent.slashReachesBoss(this.x, this.facing, this.bossRef.x, TUNING.SLASH_HIT_TOLERANCE)) {
       this.cameraFx.hitStop(TUNING.HITSTOP_SLASH);
       this.sound.hit();
-      this.fx.slashArc(this.x + this.facing * 40, this.y - 52, this.facing, false);
+      // Gemini preview: slash arc is baked into the sprite frame, so no separate arc FX.
+      // this.fx.slashArc(this.x + this.facing * 40, this.y - 52, this.facing, false);
       EventBus.emit(Events.HIT, { damage: TUNING.SLASH_DAMAGE, source: 'slash', x: this.bossRef.x, y: this.y - 60 });
     }
   }
@@ -194,7 +195,8 @@ export class Player {
     const cp = this.counter.contactPoint;
     this.cameraFx.hitStop(TUNING.HITSTOP_COUNTER_DAMAGE);
     this.cameraFx.shake(TUNING.SHAKE_LARGE, 160);
-    this.fx.slashArc(this.x + this.facing * 42, this.y - 58, this.facing, true);
+    // Gemini preview: counter arc is baked into the sprite frame.
+    // this.fx.slashArc(this.x + this.facing * 42, this.y - 58, this.facing, true);
     this.sound.counterHit();
     this.guard.addBonus();
     this.fx.guardRecover(this.x, this.y - 20);

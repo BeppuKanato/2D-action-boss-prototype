@@ -10,7 +10,7 @@ const STATE_ANIM = {
   'jump-crouch': 'player-jump-crouch',
   land: 'player-jump-land',
   step: 'player-step',
-  slash: 'player-iaido',
+  slash: 'player-slash',
   stance: 'player-stance-hold',
   'counter-slash': 'player-iaido',
   guard: 'player-guard-hold',
