@@ -36,6 +36,8 @@ export class TutorialScene extends Phaser.Scene {
     this.settings = new SettingsPanel(this, this.player.input, () => this.applyInputGate());
     this.hud.onSettingsClick(() => { this.player.sound.ensure(); this.settings.show(); });
     this.hud.onSoundClick(() => this.player.sound.toggle());
+    this._debugOpen = false;
+    this.hud.onDebugClick(() => this.openDebug());
 
     this.mode = 'title'; // title | tut | trans | mixed | defeat
     this.sceneIdx = 0;
@@ -77,6 +79,8 @@ export class TutorialScene extends Phaser.Scene {
 
     // 凍結場面の入力は Scene が先に受け取る（プレイヤー入力は止めてある）
     this._onKeyDown = (e) => {
+      if (this._debugOpen) return;
+      if (e.code === 'F2') { e.preventDefault(); this.openDebug(); return; }
       this.player.sound.ensure();
       const action = this.player.input.config.kbActionFor(e.code);
       if (!action) return;
@@ -102,6 +106,19 @@ export class TutorialScene extends Phaser.Scene {
     if (this.player) this.player.destroy();
     if (this.boss) this.boss.destroy();
     if (this.stageBg) this.stageBg.destroy();
+  }
+
+  // モーションデバッグを開く（この場面を止めて上に重ねる。閉じるとそのまま再開）
+  openDebug() {
+    if (this._debugOpen || this.settings.open) return;
+    this._debugOpen = true;
+    this.player.setInputEnabled(false);
+    this.scene.launch('DebugScene', {
+      returnScene: this.scene.key,
+      charKey: 'boss',
+      onClose: () => { this._debugOpen = false; this.applyInputGate(); },
+    });
+    this.scene.pause();
   }
 
   // 設定画面を閉じた後に、今の場面の入力可否を戻す

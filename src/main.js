@@ -3,6 +3,7 @@
 import { BootScene } from './scenes/BootScene.js';
 import { TutorialScene } from './scenes/TutorialScene.js';
 import { Boss1Scene } from './scenes/Boss1Scene.js';
+import { DebugScene } from './scenes/DebugScene.js';
 import { TUNING } from './data/tuning.js';
 
 const config = {
@@ -16,7 +17,7 @@ const config = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, TutorialScene, Boss1Scene],
+  scene: [BootScene, TutorialScene, Boss1Scene, DebugScene],
 };
 
 window.__game = new Phaser.Game(config); // 検証用フック（場面状態の読み取り）

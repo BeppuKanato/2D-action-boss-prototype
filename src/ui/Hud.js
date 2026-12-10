@@ -50,10 +50,14 @@ export class Hud {
     this.overlay.add([this.overlayBg, this.overlayTitle]);
     this.root.add(this.overlay);
 
-    // 右上のボタン（設定・音）
+    // 右上のボタン（デバッグ・設定・音）
+    this.debugBtn = this._makePillButton(ox + TUNING.WIDTH - 184, oy + 20, 'デバッグ');
     this.settingsBtn = this._makePillButton(ox + TUNING.WIDTH - 118, oy + 20, '設定');
     this.soundBtn = this._makePillButton(ox + TUNING.WIDTH - 52, oy + 20, '音 ON');
-    this.root.add([this.settingsBtn.bg, this.settingsBtn.text, this.soundBtn.bg, this.soundBtn.text]);
+    this.root.add([
+      this.debugBtn.bg, this.debugBtn.text,
+      this.settingsBtn.bg, this.settingsBtn.text, this.soundBtn.bg, this.soundBtn.text,
+    ]);
   }
 
   _makePillButton(x, y, label) {
@@ -63,6 +67,7 @@ export class Hud {
     return { bg, text };
   }
 
+  onDebugClick(fn) { this.debugBtn.bg.on('pointerdown', fn); }
   onSettingsClick(fn) { this.settingsBtn.bg.on('pointerdown', fn); }
   onSoundClick(fn) { this.soundBtn.bg.on('pointerdown', () => { const on = fn(); this.soundBtn.text.setText(on ? '音 ON' : '音 OFF'); }); }
 

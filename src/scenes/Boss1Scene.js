@@ -28,12 +28,11 @@ export class Boss1Scene extends Phaser.Scene {
 
     this.hud = new Hud(this, this.player.input);
     this.hud.setBossMode('boss1');
-    this.settings = new SettingsPanel(this, this.player.input, () => {
-      if (this.mode === 'fight' || this.mode === 'enter') this.player.setInputEnabled(true);
-      else this.player.setInputEnabled(false);
-    });
+    this.settings = new SettingsPanel(this, this.player.input, () => this.applyInputGate());
     this.hud.onSettingsClick(() => { this.player.sound.ensure(); this.settings.show(); });
     this.hud.onSoundClick(() => this.player.sound.toggle());
+    this._debugOpen = false;
+    this.hud.onDebugClick(() => this.openDebug());
 
     this.mode = 'enter'; // enter | fight | win | defeat
     this.winT = 0;
@@ -61,6 +60,8 @@ export class Boss1Scene extends Phaser.Scene {
     EventBus.on(Events.BOSS_DOWN, this._onBossDown);
 
     this._onKeyDown = (e) => {
+      if (this._debugOpen) return;
+      if (e.code === 'F2') { e.preventDefault(); this.openDebug(); return; }
       this.player.sound.ensure();
       const action = this.player.input.config.kbActionFor(e.code);
       if (action === 'restart' && (this.mode === 'fight' || this.mode === 'enter')) {
@@ -70,6 +71,25 @@ export class Boss1Scene extends Phaser.Scene {
     window.addEventListener('keydown', this._onKeyDown);
     this.input.on('pointerdown', () => this.player.sound.ensure());
     this.events.once('shutdown', () => this.cleanup());
+  }
+
+  // 設定画面／デバッグを閉じた後に、今の場面の入力可否を戻す
+  applyInputGate() {
+    if (this.mode === 'fight' || this.mode === 'enter') this.player.setInputEnabled(true);
+    else this.player.setInputEnabled(false);
+  }
+
+  // モーションデバッグを開く（この場面を止めて上に重ねる。閉じるとそのまま再開）
+  openDebug() {
+    if (this._debugOpen || this.settings.open) return;
+    this._debugOpen = true;
+    this.player.setInputEnabled(false);
+    this.scene.launch('DebugScene', {
+      returnScene: this.scene.key,
+      charKey: 'boss1',
+      onClose: () => { this._debugOpen = false; this.applyInputGate(); },
+    });
+    this.scene.pause();
   }
 
   cleanup() {

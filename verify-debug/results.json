@@ -1,0 +1,104 @@
+{
+ "console": [
+  "log: %c %c %c %c %c Phaser v3.60.0 (WebGL | Web Audio) %c https://phaser.io background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent",
+  "warning: [.WebGL-0x368c00347800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x368c00347800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x368c00347800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x368c00347800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "checks": {
+  "open-by-button": {
+   "pass": true,
+   "detail": "{'open': True, 'charKey': 'boss', 'motionId': 'seq:boss:overhead', 'motionLabel': '振り下ろし', 'frameIndex': 0, 'totalFrames': 4, 'atlasFrame': 12, 'animKey': 'boss-overhead-raise', 'phase': 'windup', 'hitActive': False, 'playing': True, 'speed': 1, 'flipped': False, 'facing': -1, 'showHitbox': True, 'showFx': True, 't': 0.04999999999999999, 'spriteTexture': 'boss', 'spriteFrame': 12, 'motionIds': ['seq:boss:overhead', 'seq:boss:sweep', 'seq:boss:dash', 'seq:boss:leapFall', 'seq:boss:spin', 'seq:boss:punish', 'anim:boss-idle', 'anim:boss-walk', 'anim:boss-overhead-raise', 'anim:boss-overhead-mid', 'anim:boss-overhead-stuck', 'anim:boss-overhead-pull', 'anim:boss-sweep-windup', 'anim:boss-sweep-active', 'anim:boss-sweep-follow', 'anim:boss-big-crouch', 'anim:boss-big-leap', 'anim:boss-big-descend', 'anim:boss-big-land', 'anim:boss-stagger', 'anim:boss-overhead-swing', 'anim:boss-sweep', 'anim:boss-big-windup', 'anim:boss-big']}"
+  },
+  "tutorial-paused": {
+   "pass": true,
+   "detail": ""
+  },
+  "default-char-boss": {
+   "pass": true,
+   "detail": "boss"
+  },
+  "boss-motions-enumerated": {
+   "pass": true,
+   "detail": "24"
+  },
+  "boss-overhead-hit-frame": {
+   "pass": true,
+   "detail": "{'open': True, 'charKey': 'boss', 'motionId': 'seq:boss:overhead', 'motionLabel': '振り下ろし', 'frameIndex': 2, 'totalFrames': 4, 'atlasFrame': 14, 'animKey': 'boss-overhead-swing', 'phase': 'active', 'hitActive': True, 'playing': False, 'speed': 1, 'flipped': False, 'facing': -1, 'showHitbox': True, 'showFx': True, 't': 0.6601000000000001, 'spriteTexture': 'boss', 'spriteFrame': 14, 'motionIds': ['seq:boss:overhead', 'seq:boss:sweep', 'seq:boss:dash', 'seq:boss:leapFall', 'seq:boss:spin', 'seq:boss:punish', 'anim:boss-idle', 'anim:boss-walk', 'anim:boss-overhead-raise', 'anim:boss-overhead-mid', 'anim:boss-overhead-stuck', 'anim:boss-overhead-pull', 'anim:boss-sweep-windup', 'anim:boss-sweep-active', 'anim:boss-sweep-follow', 'anim:boss-big-crouch', 'anim:boss-big-leap', 'anim:boss-big-descend', 'anim:boss-big-land', 'anim:boss-stagger', 'anim:boss-overhead-swing', 'anim:boss-sweep', 'anim:boss-big-windup', 'anim:boss-big']}"
+  },
+  "player-counter-contact": {
+   "pass": true,
+   "detail": "{'open': True, 'charKey': 'player', 'motionId': 'seq:player-counter', 'motionLabel': 'カウンター成功（行動）', 'frameIndex': 4, 'totalFrames': 6, 'atlasFrame': 50, 'animKey': 'player-iaido', 'phase': 'active', 'hitActive': False, 'playing': False, 'speed': 1, 'flipped': False, 'facing': 1, 'showHitbox': True, 'showFx': True, 't': 0.5001, 'spriteTexture': 'player', 'spriteFrame': 50, 'motionIds': ['seq:player-slash', 'seq:player-counter', 'seq:player-counter-whiff', 'seq:player-guard', 'seq:player-jump', 'seq:player-step', 'seq:player-gbreak', 'anim:player-idle', 'anim:player-walk', 'anim:player-jump', 'anim:player-jump-crouch', 'anim:player-jump-rise', 'anim:player-jump-peak', 'anim:player-jump-fall', 'anim:player-jump-land', 'anim:player-step', 'anim:player-guard-enter', 'anim:player-guard-hold', 'anim:player-guard-hit', 'anim:player-guard-recover', 'anim:player-stance-enter', 'anim:player-stance-hold', 'anim:player-stance-recover', 'anim:player-iaido', 'anim:player-slash', 'anim:player-hurt', 'anim:player-down', 'anim:player-gbreak', 'anim:player-gbreak-kneel', 'anim:player-gbreak-recoil']}"
+  },
+  "player-slash-hit-frame": {
+   "pass": true,
+   "detail": "{'open': True, 'charKey': 'player', 'motionId': 'seq:player-slash', 'motionLabel': '通常斬り（行動）', 'frameIndex': 3, 'totalFrames': 6, 'atlasFrame': 83, 'animKey': 'player-slash', 'phase': 'active', 'hitActive': False, 'playing': False, 'speed': 1, 'flipped': False, 'facing': 1, 'showHitbox': True, 'showFx': True, 't': 0.24009999999999998, 'spriteTexture': 'player', 'spriteFrame': 83, 'motionIds': ['seq:player-slash', 'seq:player-counter', 'seq:player-counter-whiff', 'seq:player-guard', 'seq:player-jump', 'seq:player-step', 'seq:player-gbreak', 'anim:player-idle', 'anim:player-walk', 'anim:player-jump', 'anim:player-jump-crouch', 'anim:player-jump-rise', 'anim:player-jump-peak', 'anim:player-jump-fall', 'anim:player-jump-land', 'anim:player-step', 'anim:player-guard-enter', 'anim:player-guard-hold', 'anim:player-guard-hit', 'anim:player-guard-recover', 'anim:player-stance-enter', 'anim:player-stance-hold', 'anim:player-stance-recover', 'anim:player-iaido', 'anim:player-slash', 'anim:player-hurt', 'anim:player-down', 'anim:player-gbreak', 'anim:player-gbreak-kneel', 'anim:player-gbreak-recoil']}"
+  },
+  "hitbox-off": {
+   "pass": true,
+   "detail": ""
+  },
+  "flip-on": {
+   "pass": true,
+   "detail": "{'open': True, 'charKey': 'player', 'motionId': 'seq:player-slash', 'motionLabel': '通常斬り（行動）', 'frameIndex': 3, 'totalFrames': 6, 'atlasFrame': 83, 'animKey': 'player-slash', 'phase': 'active', 'hitActive': False, 'playing': False, 'speed': 1, 'flipped': True, 'facing': -1, 'showHitbox': True, 'showFx': True, 't': 0.24009999999999998, 'spriteTexture': 'player', 'spriteFrame': 83, 'motionIds': ['seq:player-slash', 'seq:player-counter', 'seq:player-counter-whiff', 'seq:player-guard', 'seq:player-jump', 'seq:player-step', 'seq:player-gbreak', 'anim:player-idle', 'anim:player-walk', 'anim:player-jump', 'anim:player-jump-crouch', 'anim:player-jump-rise', 'anim:player-jump-peak', 'anim:player-jump-fall', 'anim:player-jump-land', 'anim:player-step', 'anim:player-guard-enter', 'anim:player-guard-hold', 'anim:player-guard-hit', 'anim:player-guard-recover', 'anim:player-stance-enter', 'anim:player-stance-hold', 'anim:player-stance-recover', 'anim:player-iaido', 'anim:player-slash', 'anim:player-hurt', 'anim:player-down', 'anim:player-gbreak', 'anim:player-gbreak-kneel', 'anim:player-gbreak-recoil']}"
+  },
+  "boss1-thrust-hit-frame": {
+   "pass": true,
+   "detail": "{'open': True, 'charKey': 'boss1', 'motionId': 'seq:boss1:thrust1', 'motionLabel': '突き1', 'frameIndex': 3, 'totalFrames': 6, 'atlasFrame': 21, 'animKey': 'boss1-thrust1', 'phase': 'active', 'hitActive': True, 'playing': False, 'speed': 1, 'flipped': False, 'facing': -1, 'showHitbox': True, 'showFx': True, 't': 0.5501, 'spriteTexture': 'boss1', 'spriteFrame': 21, 'motionIds': ['seq:boss1:thrust1', 'seq:boss1:overhead', 'seq:boss1:sweep', 'seq:boss1:chargedOverhead', 'seq:boss1:combo1', 'seq:boss1:overheadCombo', 'seq:boss1:spearThrow', 'seq:boss1:aerialPlunge', 'seq:boss1:punish', 'anim:boss1-idle', 'anim:boss1-walk', 'anim:boss1-thrust1', 'anim:boss1-combo', 'anim:boss1-charged', 'anim:boss1-overhead', 'anim:boss1-sweep', 'anim:boss1-throw', 'anim:boss1-aerial-rise', 'anim:boss1-aerial-fall', 'anim:boss1-aerial-land', 'anim:boss1-gearup', 'anim:boss1-thrust1-windup', 'anim:boss1-thrust1-recovery', 'anim:boss1-combo-windup', 'anim:boss1-combo-thrust', 'anim:boss1-combo-raise', 'anim:boss1-combo-recovery', 'anim:boss1-charged-windup', 'anim:boss1-charged-recovery', 'anim:boss1-combo-overhead-windup', 'anim:boss1-combo-overhead-mid', 'anim:boss1-combo-overhead', 'anim:boss1-combo-overhead-recovery', 'anim:boss1-overhead-windup', 'anim:boss1-overhead-recovery', 'anim:boss1-sweep-windup', 'anim:boss1-sweep-recovery', 'anim:boss1-throw-windup', 'anim:boss1-throw-recovery', 'anim:boss1-aerial-windup', 'anim:boss1-stagger', 'anim:boss1-down']}"
+  },
+  "boss1-combo-frames": {
+   "pass": true,
+   "detail": "9"
+  },
+  "playback-advances": {
+   "pass": true,
+   "detail": "(0.004166666666666666, 0.02083333333333333)"
+  },
+  "space-pauses": {
+   "pass": true,
+   "detail": ""
+  },
+  "arrow-step": {
+   "pass": true,
+   "detail": "(0, 1)"
+  },
+  "arrow-step-back": {
+   "pass": true,
+   "detail": ""
+  },
+  "closed-by-f2": {
+   "pass": true,
+   "detail": ""
+  },
+  "tutorial-resumed": {
+   "pass": true,
+   "detail": ""
+  },
+  "gameplay-resumes": {
+   "pass": true,
+   "detail": ""
+  },
+  "boss1-scene-default-char": {
+   "pass": true,
+   "detail": "boss1"
+  },
+  "boss1-aerial-land-frame": {
+   "pass": true,
+   "detail": "{'open': True, 'charKey': 'boss1', 'motionId': 'seq:boss1:aerialPlunge', 'motionLabel': '上から強襲', 'frameIndex': 2, 'totalFrames': 5, 'atlasFrame': 65, 'animKey': 'boss1-aerial-fall', 'phase': 'active', 'hitActive': True, 'playing': False, 'speed': 1, 'flipped': False, 'facing': -1, 'showHitbox': True, 'showFx': True, 't': 0.6780069767441861, 'spriteTexture': 'boss1', 'spriteFrame': 65, 'motionIds': ['seq:boss1:thrust1', 'seq:boss1:overhead', 'seq:boss1:sweep', 'seq:boss1:chargedOverhead', 'seq:boss1:combo1', 'seq:boss1:overheadCombo', 'seq:boss1:spearThrow', 'seq:boss1:aerialPlunge', 'seq:boss1:punish', 'anim:boss1-idle', 'anim:boss1-walk', 'anim:boss1-thrust1', 'anim:boss1-combo', 'anim:boss1-charged', 'anim:boss1-overhead', 'anim:boss1-sweep', 'anim:boss1-throw', 'anim:boss1-aerial-rise', 'anim:boss1-aerial-fall', 'anim:boss1-aerial-land', 'anim:boss1-gearup', 'anim:boss1-thrust1-windup', 'anim:boss1-thrust1-recovery', 'anim:boss1-combo-windup', 'anim:boss1-combo-thrust', 'anim:boss1-combo-raise', 'anim:boss1-combo-recovery', 'anim:boss1-charged-windup', 'anim:boss1-charged-recovery', 'anim:boss1-combo-overhead-windup', 'anim:boss1-combo-overhead-mid', 'anim:boss1-combo-overhead', 'anim:boss1-combo-overhead-recovery', 'anim:boss1-overhead-windup', 'anim:boss1-overhead-recovery', 'anim:boss1-sweep-windup', 'anim:boss1-sweep-recovery', 'anim:boss1-throw-windup', 'anim:boss1-throw-recovery', 'anim:boss1-aerial-windup', 'anim:boss1-stagger', 'anim:boss1-down']}"
+  },
+  "boss1-scene-resumed": {
+   "pass": true,
+   "detail": ""
+  },
+  "boss1-fight-resumes": {
+   "pass": true,
+   "detail": ""
+  },
+  "no-console-errors": {
+   "pass": true,
+   "detail": "[]"
+  }
+ },
+ "fails": []
+}
