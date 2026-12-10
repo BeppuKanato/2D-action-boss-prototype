@@ -184,7 +184,7 @@ export class Player {
     this.cameraFx.focusSlowMo(cp.x, cp.y);
     this.cameraFx.shake(TUNING.SHAKE_LARGE, 160);
     this.cameraFx.flash(0.35);
-    this.fx.spark(cp.x, cp.y, true);
+    this.fx.counterSpark(cp.x, cp.y);
     this.sound.counterContact();
     // 踏み込み
     this.physics.x += cp.dir * TUNING.COUNTER_STEP_IN;

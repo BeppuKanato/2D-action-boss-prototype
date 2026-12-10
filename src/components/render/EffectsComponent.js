@@ -57,6 +57,19 @@ export class EffectsComponent {
     }
   }
 
+  // カウンター成功の接触火花（新素材 spark2: 細く鋭い閃光。加算合成）
+  counterSpark(x, y) {
+    if (this.hasFxTexture && this.scene.anims.exists('fx-counter-spark')) {
+      const s = this.scene.add.sprite(x, y, 'effects').setDepth(61)
+        .setScale(0.62) // 256pxセル素材。鋭さが読める大きさに抑える
+        .setBlendMode(Phaser.BlendModes.ADD);
+      s.play('fx-counter-spark');
+      this.scene.tweens.add({ targets: s, alpha: 0, duration: 240, onComplete: () => s.destroy() });
+      return;
+    }
+    this.spark(x, y, true);
+  }
+
   // 着地・ステップの砂煙
   dust(x, n = 6) {
     if (this.hasFxTexture && this.scene.anims.exists('fx-dust')) {
