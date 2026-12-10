@@ -45,8 +45,8 @@ export const ANIMATIONS = [
   { key: 'player-stance-enter', atlas: 'player', frames: [P(5, 0)], frameRate: 40, repeat: 0 },
   { key: 'player-stance-hold', atlas: 'player', frames: [P(5, 0)], frameRate: 1, repeat: 0 },
   { key: 'player-stance-recover', atlas: 'player', frames: [P(5, 0)], frameRate: 20, repeat: 0 },
-  // iaido draw (iai-draw f2..f7): contact f4 = frames[2], damage f5 = frames[3]
-  { key: 'player-iaido', atlas: 'player', frames: [0, 1, 2, 3].map(c => P(6, c)), frameRate: 8, repeat: 0, damageFrameIndex: 1, contactFrameIndex: 0 },
+  // iaido draw (counter2 f2..f5): f2 draw, f3 contact = frames[1], f4 peak/damage = frames[2], f5 sheathe
+  { key: 'player-iaido', atlas: 'player', frames: [0, 1, 2, 3].map(c => P(6, c)), frameRate: 8, repeat: 0, damageFrameIndex: 2, contactFrameIndex: 1 },
   { key: 'player-slash', atlas: 'player', frames: [0, 1, 2, 3, 4, 5].map(c => P(10, c)), frameRate: 12, repeat: 0 },
   { key: 'player-hurt', atlas: 'player', frames: [0, 1, 2, 3].map(c => P(7, c)), frameRate: 10, repeat: 0 },
   { key: 'player-down', atlas: 'player', frames: [0, 1, 2, 3, 4, 5].map(c => P(8, c)), frameRate: 8, repeat: 0 },

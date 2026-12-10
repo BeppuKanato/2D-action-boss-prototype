@@ -27,7 +27,7 @@ export const TUNING = {
 
   // 通常斬り（居合・逆袈裟）
   SLASH_DAMAGE: 1,
-  SLASH_REACH: 73,        // 新素材の実測リーチ72.9px（2026-12-10 Kanato承認）        // 中心間距離がこれ以下で届く（表示プロンプトも同じ）
+  SLASH_REACH: 62,        // エフェクト無し新シート(slash2)の実測: 刃先47.7px+許容14=61.7（2026-12-10）        // 中心間距離がこれ以下で届く（表示プロンプトも同じ）
   SLASH_HIT_TOLERANCE: 14,// 判定時の許容（現行: REACH+14）
   SLASH_HIT_TIME: 0.28,   // 判定が出る時刻（居合 f5 の頂点）
   SLASH_TOTAL_TIME: 0.48,
@@ -39,9 +39,9 @@ export const TUNING = {
   COUNTER_RECOVERY: 0.35, // 空振り時の硬直（移動不可）
   COUNTER_DAMAGE: 3,
   COUNTER_COOLDOWN_EXTRA: 0.02, // 連打防止の追加クールダウン
-  COUNTER_CONTACT_TIME: 0.10,   // 弾いた瞬間（閃光・ズームの時刻）
+  COUNTER_CONTACT_TIME: 0.13,   // 弾いた瞬間（閃光・ズームの時刻。居合f3=接触コマの表示開始）
   COUNTER_STRIKE_TIME: 0.18,    // 斬りへ移る時刻
-  COUNTER_DAMAGE_TIME: 0.24,    // ダメージが入る時刻
+  COUNTER_DAMAGE_TIME: 0.26,    // ダメージが入る時刻（居合f4=振り抜きピークの表示開始）
   COUNTER_TOTAL_TIME: 0.52,     // 成功時の一連の長さ
   COUNTER_STEP_IN: 26,          // 成功時の踏み込み距離 ★仮置き（プレイで調整、2026-12-10 Kanato確認）
 
