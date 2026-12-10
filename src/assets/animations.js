@@ -22,7 +22,7 @@
 
 const P = (row, c) => row * 8 + c; // player frame index
 const B = (row, c) => row * 6 + c; // boss frame index
-const B1 = (row, c) => row * 5 + c; // boss1 frame index
+const B1 = (row, c) => row * 9 + c; // boss1 frame index
 const F = (row, c) => row * 4 + c; // fx frame index
 
 export const ANIMATIONS = [
@@ -73,16 +73,21 @@ export const ANIMATIONS = [
   { key: 'boss-big-land', atlas: 'boss', frames: [B(4, 4)], frameRate: 1, repeat: 0 },
   { key: 'boss-stagger', atlas: 'boss', frames: [B(5, 1), B(5, 2)], frameRate: 8, repeat: 0 },
 
-  // ---- boss1 ----
-  { key: 'boss1-idle', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(0, c)), frameRate: 6, repeat: -1 },
-  { key: 'boss1-walk', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(1, c)), frameRate: 9, repeat: -1 },
-  { key: 'boss1-thrust1', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(2, c)), frameRate: 11, repeat: 0 },
-  { key: 'boss1-thrust2', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(3, c)), frameRate: 11, repeat: 0 },
-  { key: 'boss1-combo', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(4, c)), frameRate: 11, repeat: 0 },
-  { key: 'boss1-charged', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(5, c)), frameRate: 9, repeat: 0 },
-  { key: 'boss1-ohsweep', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(6, c)), frameRate: 11, repeat: 0 },
-  { key: 'boss1-overhead', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(7, c)), frameRate: 11, repeat: 0 },
-  { key: 'boss1-sweep', atlas: 'boss1', frames: [0, 1, 2, 3, 4].map(c => B1(8, c)), frameRate: 11, repeat: 0 },
+  // ---- boss1 (Gemini halberd sheets, tools/build_boss1_gemini.py) ----
+  // rows(9 cols): 0 idle 1 walk(bob) 2 thrust 3 overhead 4 sweep 5 combo(big 9f)
+  //               6 throw 7 aerial 8 extra[stagger, down, gearup, projectile, charged-hold]
+  { key: 'boss1-idle', atlas: 'boss1', frames: [0, 1, 2, 3].map(c => B1(0, c)), frameRate: 5, repeat: -1 },
+  { key: 'boss1-walk', atlas: 'boss1', frames: [0, 1, 2, 3].map(c => B1(1, c)), frameRate: 8, repeat: -1 },
+  { key: 'boss1-thrust1', atlas: 'boss1', frames: [B1(2, 3)], frameRate: 12, repeat: 0 },
+  { key: 'boss1-combo', atlas: 'boss1', frames: [B1(5, 6), B1(5, 7)], frameRate: 12, repeat: 0 },
+  { key: 'boss1-charged', atlas: 'boss1', frames: [B1(3, 3), B1(3, 4)], frameRate: 12, repeat: 0 },
+  { key: 'boss1-overhead', atlas: 'boss1', frames: [B1(3, 3), B1(3, 4)], frameRate: 12, repeat: 0 },
+  { key: 'boss1-sweep', atlas: 'boss1', frames: [B1(4, 2)], frameRate: 12, repeat: 0 },
+  { key: 'boss1-throw', atlas: 'boss1', frames: [B1(6, 3)], frameRate: 12, repeat: 0 },
+  { key: 'boss1-aerial-rise', atlas: 'boss1', frames: [B1(7, 1)], frameRate: 10, repeat: 0 },
+  { key: 'boss1-aerial-fall', atlas: 'boss1', frames: [B1(7, 2)], frameRate: 10, repeat: 0 },
+  { key: 'boss1-aerial-land', atlas: 'boss1', frames: [B1(7, 3), B1(7, 4)], frameRate: 8, repeat: 0 },
+  { key: 'boss1-gearup', atlas: 'boss1', frames: [B1(8, 2)], frameRate: 1, repeat: 0 },
 
   // ---- effects ----
   { key: 'fx-spark', atlas: 'effects', frames: [0, 1, 2, 3].map(c => F(0, c)), frameRate: 16, repeat: 0 },
@@ -101,26 +106,28 @@ export const ANIMATIONS = [
   { key: 'boss-sweep', atlas: 'boss', frames: [B(3, 3), B(3, 4)], frameRate: 12, repeat: 0 },
   { key: 'boss-big-windup', atlas: 'boss', frames: [B(4, 0), B(4, 1)], frameRate: 9, repeat: 0 },
   { key: 'boss-big', atlas: 'boss', frames: [B(4, 3), B(4, 4)], frameRate: 10, repeat: 0 },
-  { key: 'boss1-thrust1-windup', atlas: 'boss1', frames: [B1(2, 0), B1(2, 1)], frameRate: 9, repeat: 0 },
-  { key: 'boss1-thrust1-recovery', atlas: 'boss1', frames: [B1(2, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-thrust2-windup', atlas: 'boss1', frames: [B1(3, 0), B1(3, 1)], frameRate: 9, repeat: 0 },
-  { key: 'boss1-thrust2-recovery', atlas: 'boss1', frames: [B1(3, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-combo-windup', atlas: 'boss1', frames: [B1(2, 0), B1(2, 1)], frameRate: 9, repeat: 0 },
-  { key: 'boss1-combo-thrust', atlas: 'boss1', frames: [B1(4, 0)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-combo-raise', atlas: 'boss1', frames: [B1(4, 1), B1(4, 2)], frameRate: 9, repeat: 0 },
-  { key: 'boss1-combo-recovery', atlas: 'boss1', frames: [B1(4, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-charged-windup', atlas: 'boss1', frames: [B1(5, 0), B1(5, 1), B1(5, 2)], frameRate: 6, repeat: 0 },
-  { key: 'boss1-charged-recovery', atlas: 'boss1', frames: [B1(5, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-combo-overhead-windup', atlas: 'boss1', frames: [B1(6, 1), B1(6, 2)], frameRate: 9, repeat: 0 },
-  { key: 'boss1-combo-overhead-mid', atlas: 'boss1', frames: [B1(6, 3)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-combo-overhead', atlas: 'boss1', frames: [B1(6, 3), B1(6, 4)], frameRate: 12, repeat: 0 },
-  { key: 'boss1-combo-overhead-recovery', atlas: 'boss1', frames: [B1(6, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-overhead-windup', atlas: 'boss1', frames: [B1(7, 1), B1(7, 2)], frameRate: 9, repeat: 0 },
-  { key: 'boss1-overhead-recovery', atlas: 'boss1', frames: [B1(7, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-sweep-windup', atlas: 'boss1', frames: [B1(8, 1), B1(8, 2)], frameRate: 9, repeat: 0 },
-  { key: 'boss1-sweep-recovery', atlas: 'boss1', frames: [B1(8, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-stagger', atlas: 'boss1', frames: [B1(4, 4)], frameRate: 1, repeat: 0 },
-  { key: 'boss1-down', atlas: 'boss1', frames: [B1(7, 4)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-thrust1-windup', atlas: 'boss1', frames: [B1(2, 0), B1(2, 1), B1(2, 2)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-thrust1-recovery', atlas: 'boss1', frames: [B1(2, 4), B1(2, 5)], frameRate: 8, repeat: 0 },
+  { key: 'boss1-combo-windup', atlas: 'boss1', frames: [B1(5, 0), B1(5, 1), B1(5, 2)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-combo-thrust', atlas: 'boss1', frames: [B1(5, 3)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-combo-raise', atlas: 'boss1', frames: [B1(5, 4), B1(5, 5)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-combo-recovery', atlas: 'boss1', frames: [B1(5, 8)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-charged-windup', atlas: 'boss1', frames: [B1(3, 1), B1(8, 4)], frameRate: 5, repeat: 0 },
+  { key: 'boss1-charged-recovery', atlas: 'boss1', frames: [B1(3, 5)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-combo-overhead-windup', atlas: 'boss1', frames: [B1(3, 0), B1(3, 1)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-combo-overhead-mid', atlas: 'boss1', frames: [B1(3, 3)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-combo-overhead', atlas: 'boss1', frames: [B1(4, 2)], frameRate: 12, repeat: 0 },
+  { key: 'boss1-combo-overhead-recovery', atlas: 'boss1', frames: [B1(4, 3), B1(4, 5)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-overhead-windup', atlas: 'boss1', frames: [B1(3, 0), B1(3, 1), B1(3, 2)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-overhead-recovery', atlas: 'boss1', frames: [B1(3, 5)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-sweep-windup', atlas: 'boss1', frames: [B1(4, 0), B1(4, 1)], frameRate: 9, repeat: 0 },
+  // sweep recovery skips f5 (index4): its return crosses the front and reads as a second sweep
+  { key: 'boss1-sweep-recovery', atlas: 'boss1', frames: [B1(4, 3), B1(4, 5)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-throw-windup', atlas: 'boss1', frames: [B1(6, 0), B1(6, 1), B1(6, 2)], frameRate: 9, repeat: 0 },
+  { key: 'boss1-throw-recovery', atlas: 'boss1', frames: [B1(6, 4), B1(6, 5)], frameRate: 7, repeat: 0 },
+  { key: 'boss1-aerial-windup', atlas: 'boss1', frames: [B1(7, 0)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-stagger', atlas: 'boss1', frames: [B1(8, 0)], frameRate: 1, repeat: 0 },
+  { key: 'boss1-down', atlas: 'boss1', frames: [B1(8, 1)], frameRate: 1, repeat: 0 },
   { key: 'fx-slash', atlas: 'effects', frames: [0, 1, 2, 3].map(c => F(3, c)), frameRate: 16, repeat: 0 },
   { key: 'fx-counter', atlas: 'effects', frames: [0, 1, 2, 3].map(c => F(4, c)), frameRate: 16, repeat: 0 },
 ];

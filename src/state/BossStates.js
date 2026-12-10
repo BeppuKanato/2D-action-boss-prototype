@@ -191,6 +191,8 @@ function setupSegment(boss) {
   boss.hitDone = false;
   boss.impactDone = false;
   boss.swingFxDone = false;
+  boss.projSpawned = false;
+  boss.fallAnimDone = false;
   boss.frozen = false;
   boss.resumeMid = false;
   boss.midUntil = -1;
@@ -305,6 +307,48 @@ export function updateShockwaves(boss, dt) {
   }
 }
 
+// 槍投げの飛翔体（斧槍そのもの）。ガードで止まり、カウンターで弾き落とせる
+// （弾き落としてもボスへのダメージは入らない。counterNoDamage）
+export function spawnProjectile(boss, seg) {
+  const def = seg.projectile;
+  const sp = boss.config.sprite;
+  const frame = boss.config.projectileFrame ?? 75;
+  const spr = boss.scene.add.sprite(boss.x + boss.facing * 42, GROUND - def.height, sp.texture, frame)
+    .setOrigin(140 / 320, 111 / 192).setScale(sp.scale).setDepth(28).setFlipX(boss.facing < 0);
+  boss.projectiles.push({
+    x: boss.x + boss.facing * 42, dir: boss.facing, def, spr, hitDone: false,
+    attackId: boss.attack ? boss.attack.id : 'spearThrow',
+  });
+}
+
+export function updateProjectiles(boss, dt) {
+  const player = boss.target;
+  for (let i = boss.projectiles.length - 1; i >= 0; i--) {
+    const p = boss.projectiles[i];
+    p.x += p.dir * p.def.speed * dt;
+    if (p.spr) p.spr.setPosition(p.x, GROUND - p.def.height);
+    let dead = p.x < -40 || p.x > STAGE.W + 40;
+    if (!dead && player && !p.hitDone && Math.abs(player.x - p.x) <= p.def.radius + 10) {
+      p.hitDone = true;
+      const result = player.takeHit({
+        damage: p.def.damage, guardCost: p.def.guardCost, canCounter: true, kind: 'proj',
+        impactX: p.x, impactRadius: p.def.radius, heightBand: p.def.heightBand,
+        attackerX: boss.x, attackerDir: p.dir, attackId: p.attackId, counterNoDamage: true,
+      });
+      if (result !== 'miss') {
+        dead = true; // ガードで止まる／弾き落とされる／当たる。いずれも飛翔体は消える
+        if (result === 'counter') boss.fx.spark(p.x, GROUND - p.def.height, true);
+      } else {
+        p.hitDone = false; // 跳んで越えた等。通り過ぎるまで判定を続ける
+      }
+    }
+    if (dead) {
+      if (p.spr) p.spr.destroy();
+      boss.projectiles.splice(i, 1);
+    }
+  }
+}
+
 function spawnShockwaves(boss, def) {
   for (const dir of [-1, 1]) {
     const gfx = boss.scene.add.triangle(boss.x, GROUND, -10, 0, 0, -26, 10, 0, 0xffbe78, 0.85)
@@ -380,6 +424,14 @@ export function createBossStates() {
         }
         if (seg.leap) {
           boss.leapVy = seg.leap.vy;
+          // 上から強襲: 跳び上がる瞬間のプレイヤー位置へ着地する（読んで避ける攻撃）
+          if (seg.leap.targetPlayer && boss.target) {
+            const airtime = (2 * Math.abs(seg.leap.vy)) / seg.leap.gravity;
+            const travel = Math.max(-seg.leap.maxTravel, Math.min(seg.leap.maxTravel, boss.target.x - boss.x));
+            boss.leapVx = travel / airtime;
+          } else {
+            boss.leapVx = boss.facing * (seg.leap.vx || 0);
+          }
           playSfx(boss, 'jump');
         }
       },
@@ -413,14 +465,25 @@ export function createBossStates() {
           }
         }
 
+        // 槍投げ: 投げる時刻に斧槍を放つ（判定は飛翔体側が持つ）
+        if (seg.projectile && !boss.projSpawned && t >= eff.activeStart) {
+          boss.projSpawned = true;
+          spawnProjectile(boss, seg);
+          playSfx(boss, 'swing');
+        }
+
         // 跳躍落下
         if (seg.leap) {
           boss.leapVy += seg.leap.gravity * dt;
           boss.setAirY(Math.max(0, boss.airY - boss.leapVy * dt));
-          boss.setX(boss.x + boss.facing * seg.leap.vx * dt);
+          boss.setX(boss.x + (boss.leapVx ?? boss.facing * (seg.leap.vx || 0)) * dt);
+          if (boss.leapVy > 0 && seg.animFall && !boss.fallAnimDone) {
+            boss.fallAnimDone = true;
+            playBossAnim(boss, seg.animFall, { restart: true });
+          }
           if (boss.leapVy > 150 && !boss.leapFxDone) {
             boss.leapFxDone = true;
-            bossArcFx(boss, seg);
+            if (!seg.leap.targetPlayer) bossArcFx(boss, seg);
           }
           if (boss.airY <= 0 && boss.leapVy > 0) {
             boss.setAirY(0);

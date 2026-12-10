@@ -200,7 +200,10 @@ export class Player {
     this.sound.counterHit();
     this.guard.addBonus();
     this.fx.guardRecover(this.x, this.y - 20);
-    EventBus.emit(Events.HIT, { damage: TUNING.COUNTER_DAMAGE, source: 'counter', x: cp.x, y: cp.y });
+    // 飛翔体の弾き落としはボスへ届かない（ダメージなし、耐久回復のみ）
+    if (!cp.noDamage) {
+      EventBus.emit(Events.HIT, { damage: TUNING.COUNTER_DAMAGE, source: 'counter', x: cp.x, y: cp.y });
+    }
   }
 
   // ボスの攻撃を受ける。幾何（距離・高さ）→ カウンター窓 → ガード → 被弾 の順で解決
@@ -221,7 +224,7 @@ export class Player {
     if (attack?.canCounter !== false && this.counter.windowOpen) {
       const cx = this.x + this.facing * 34;
       const cy = this.y - 52;
-      if (this.counter.onContact(cx, cy, this.facing)) {
+      if (this.counter.onContact(cx, cy, this.facing, { noDamage: !!attack?.counterNoDamage })) {
         this.state.change('counter-slash');
         return 'counter';
       }

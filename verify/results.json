@@ -1,0 +1,102 @@
+{
+ "console": [
+  "log: %c %c %c %c %c Phaser v3.60.0 (WebGL | Web Audio) %c https://phaser.io background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent",
+  "warning: [.WebGL-0x2d5400362800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x2d5400362800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x2d5400362800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x2d5400362800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "checks": {
+  "scene1-freeze": {
+   "expected": "step",
+   "px": 330,
+   "bx": 377,
+   "hp": 5,
+   "dur": 100,
+   "bossState": "windup"
+  },
+  "scene1-done": {
+   "mode": "tut",
+   "sceneIdx": 1,
+   "hp": 5,
+   "dur": 100
+  },
+  "scene2-freeze": {
+   "expected": "jump",
+   "px": 350,
+   "bx": 396,
+   "hp": 5,
+   "dur": 100,
+   "bossState": "windup"
+  },
+  "scene2-done": {
+   "mode": "tut",
+   "sceneIdx": 2,
+   "hp": 5,
+   "dur": 100
+  },
+  "scene3-freeze": {
+   "expected": "guard",
+   "px": 430,
+   "bx": 500,
+   "hp": 5,
+   "dur": 100,
+   "bossState": "active"
+  },
+  "scene3-done": {
+   "mode": "tut",
+   "sceneIdx": 3,
+   "hp": 5,
+   "dur": 30
+  },
+  "scene4-freeze": {
+   "expected": "guard",
+   "px": 430,
+   "bx": 500,
+   "hp": 5,
+   "dur": 30,
+   "bossState": "active"
+  },
+  "scene4-done": {
+   "mode": "tut",
+   "sceneIdx": 4,
+   "hp": 5,
+   "dur": 100
+  },
+  "scene5-freeze": {
+   "expected": "counter",
+   "px": 430,
+   "bx": 492,
+   "hp": 5,
+   "dur": 100,
+   "bossState": "windup"
+  },
+  "scene5-done": {
+   "mode": "trans",
+   "sceneIdx": 4,
+   "hp": 5,
+   "dur": 100
+  },
+  "serious": {
+   "serious": true,
+   "mode": "mixed"
+  },
+  "defeat": {
+   "mode": "defeat",
+   "hp": 0
+  },
+  "boss1": {
+   "bossHp": 14,
+   "mode": "fight"
+  },
+  "boss1-phase2": {
+   "phase2": true,
+   "hp": 7
+  },
+  "boss1-victory": {
+   "mode": "win",
+   "hp": 0
+  }
+ },
+ "errors": []
+}

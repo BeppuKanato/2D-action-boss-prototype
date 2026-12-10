@@ -62,9 +62,9 @@ export const BOSS_SPRITE = {
 
 export const BOSS1_SPRITE = {
   texture: 'boss1',
-  frameWidth: 256,
+  frameWidth: 320,
   frameHeight: 192,
-  originX: 112 / 256,
+  originX: 140 / 320,
   originY: 171 / 192,
   scale: 0.7704,
   shadowRx: 26,
@@ -297,18 +297,18 @@ export const TUTORIAL_PUNISH = {
 // 冒険ボス1の攻撃（突き1〜2・連続1・溜め1・振り下ろし連携）
 // ============================================================
 export const BOSS1_ATTACKS = {
-  // 突き1: 距離で選ぶ。懐（26px未満）は外れる
+  // 突き1: 距離で選ぶ。斧槍の懐（62px未満）は柄だけで外れる
   thrust1: {
     id: 'thrust1',
     kind: 'th',
-    windup: 0.55,            // 引き
+    windup: 0.55,            // 引き（3コマ目）
     activeStart: 0.63,
     activeEnd: 0.71,
     recovery: 0.55,
-    reach: 93,               // 判定帯 26〜92（新アトラス実測92.2。Hitbox の厳密不等式に合わせ ±1）
-    minReach: 25,
+    reach: 94,               // 判定帯 62〜94（斧槍実測: 槍先90.9、斧頭後端67.7）
+    minReach: 61,
     heightBand: [0, 70],
-    bladeHeight: 60,
+    bladeHeight: 61,
     damage: 1,
     guardCost: 30,
     counterable: true,
@@ -321,57 +321,25 @@ export const BOSS1_ATTACKS = {
     segments: [
       {
         name: 'thrust', windup: 0.55, activeStart: 0.63, activeEnd: 0.71, segEnd: 0.83,
-        reach: 93, minReach: 25, heightBand: [0, 70], damage: 1, guardCost: 30, kind: 'th',
+        reach: 94, minReach: 61, heightBand: [0, 70], damage: 1, guardCost: 30, kind: 'th', bladeHeight: 61,
         animWindup: 'boss1-thrust1-windup', animActive: 'boss1-thrust1',
       },
     ],
-    select: { bands: [{ min: 40, max: 110, w: 3 }, { min: 111, max: 160, w: 1.2 }] },
+    select: { bands: [{ min: 50, max: 120, w: 3 }, { min: 121, max: 170, w: 1.2 }] },
   },
 
-  // 突き2（後半）: 踏み込みが深い。開始位置から126px先まで届く
-  thrust2: {
-    id: 'thrust2',
-    kind: 'th',
-    windup: 0.6,
-    activeStart: 0.7,
-    activeEnd: 0.8,
-    recovery: 0.7,
-    reach: 111,              // 踏み込み後の位置から 26〜110（開始位置から144）
-    minReach: 25,
-    heightBand: [0, 70],
-    bladeHeight: 54,
-    damage: 1,
-    guardCost: 34,
-    counterable: true,
-    guardable: true,
-    cooldown: 3.0,
-    animWindup: 'boss1-thrust2-windup',
-    animActive: 'boss1-thrust2',
-    animRecovery: 'boss1-thrust2-recovery',
-    freezePoint: null,
-    segments: [
-      {
-        name: 'thrust', windup: 0.6, activeStart: 0.7, activeEnd: 0.8, segEnd: 0.9,
-        reach: 111, minReach: 25, heightBand: [0, 70], damage: 1, guardCost: 34, kind: 'th',
-        advance: { dist: 34, start: 0.6, dur: 0.12 }, // 突きながら34px踏み込む
-        animWindup: 'boss1-thrust2-windup', animActive: 'boss1-thrust2',
-      },
-    ],
-    select: { bands: [{ min: 70, max: 150, w: 3 }, { min: 151, max: 200, w: 1 }] },
-  },
-
-  // 振り下ろし（復習）
+  // 振り下ろし（復習）: 深く振りかぶって斧の刃で落とす
   overhead: {
     id: 'overhead',
     kind: 'oh',
     windup: 0.7,
     activeStart: 0.83,
     activeEnd: 0.83,
-    recovery: 0.7,           // 剣を戻す間が隙（刺さる表現はチュートリアル専用）
-    reach: 79,               // 着弾点77.0（新アトラス実測）
+    recovery: 0.7,           // 斧槍を戻す間が隙
+    reach: 79,               // 着弾点（実測: 振り終わり刃先78.6）
     impactRadius: 30,
     heightBand: [0, 40],
-    bladeHeight: 0,
+    bladeHeight: 52,
     damage: 1,
     guardCost: 36,
     counterable: true,
@@ -384,120 +352,14 @@ export const BOSS1_ATTACKS = {
     segments: [
       {
         name: 'slam', windup: 0.7, activeStart: 0.83, activeEnd: 0.83, segEnd: 0.9,
-        reach: 79, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 36, kind: 'oh',
+        reach: 79, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 36, kind: 'oh', bladeHeight: 52,
         animWindup: 'boss1-overhead-windup', animActive: 'boss1-overhead',
       },
     ],
-    select: { bands: [{ min: 0, max: 100, w: 3 }] },
+    select: { bands: [{ min: 0, max: 105, w: 3 }] },
   },
 
-  // 溜め1（後半）: 長く溜める振り下ろし。当たる瞬間が遅い
-  chargedOverhead: {
-    id: 'chargedOverhead',
-    kind: 'oh',
-    windup: 1.55,            // 溜めの合計（0.8秒以降は震える）
-    jitterAt: 0.8,
-    activeStart: 1.66,
-    activeEnd: 1.66,
-    recovery: 0.8,
-    reach: 72,               // 着弾点70.1（新アトラス実測）
-    impactRadius: 30,
-    heightBand: [0, 40],
-    bladeHeight: 0,
-    damage: 1,
-    guardCost: 44,
-    counterable: true,
-    guardable: true,
-    cooldown: 3.6,
-    animWindup: 'boss1-charged-windup',
-    animActive: 'boss1-charged',
-    animRecovery: 'boss1-charged-recovery',
-    freezePoint: null,
-    segments: [
-      {
-        name: 'slam', windup: 1.55, activeStart: 1.66, activeEnd: 1.66, segEnd: 1.73,
-        reach: 72, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 44, kind: 'oh',
-        jitterAt: 0.8,
-        animWindup: 'boss1-charged-windup', animActive: 'boss1-charged',
-      },
-    ],
-    select: { bands: [{ min: 0, max: 110, w: 2.2 }] },
-  },
-
-  // 連続1（後半）: 突き→振り下ろしの2連。避けた先の位置まで問われる
-  combo1: {
-    id: 'combo1',
-    kind: 'cb',
-    windup: 0.5,
-    activeStart: 0.56,
-    activeEnd: 0.66,
-    recovery: 0.7,
-    reach: 93,
-    minReach: 25,
-    heightBand: [0, 70],
-    bladeHeight: 60,
-    damage: 1,
-    guardCost: 30,
-    counterable: true,
-    guardable: true,
-    cooldown: 3.4,
-    animWindup: 'boss1-combo-windup',
-    animActive: 'boss1-combo',
-    animRecovery: 'boss1-combo-recovery',
-    freezePoint: null,
-    segments: [
-      {
-        name: 'thrust', windup: 0.5, activeStart: 0.56, activeEnd: 0.66, segEnd: 0.72,
-        reach: 93, minReach: 25, heightBand: [0, 70], damage: 1, guardCost: 30, kind: 'th',
-        animWindup: 'boss1-combo-windup', animActive: 'boss1-combo-thrust',
-      },
-      {
-        name: 'slam', windup: 0.38, activeStart: 0.5, activeEnd: 0.5, segEnd: 0.57,
-        reach: 66, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 36, kind: 'oh',
-        animWindup: 'boss1-combo-raise', animActive: 'boss1-combo',
-      },
-    ],
-    select: { bands: [{ min: 40, max: 110, w: 2.4 }] },
-  },
-
-  // 振り下ろし連携（後半の目玉）: 浅い振りかぶり→中段で止まる→薙ぎに繋がる
-  // 隙だと思った所が危ない。読みの合図は通常版より浅い斜めの振りかぶり
-  overheadCombo: {
-    id: 'overheadCombo',
-    kind: 'ohs',
-    windup: 0.6,             // 浅い斜めの振りかぶり
-    activeStart: 0.8,        // 薙ぎの判定開始（中段停止0.16の後）
-    activeEnd: 0.92,
-    recovery: 0.75,
-    reach: 88,               // 薙ぎの届く距離（刃先81.7＋余裕）
-    heightBand: [0, 36],
-    bladeHeight: 38,
-    damage: 1,
-    guardCost: 32,
-    counterable: true,
-    guardable: true,
-    cooldown: 3.4,
-    animWindup: 'boss1-combo-overhead-windup',
-    animActive: 'boss1-combo-overhead',
-    animRecovery: 'boss1-combo-overhead-recovery',
-    freezePoint: null,
-    segments: [
-      {
-        // 振り下ろしは中段で止まる（判定なし）。止まる瞬間が読みの材料
-        name: 'down', windup: 0.6, activeStart: 0.6, activeEnd: 0.76, segEnd: 0.76,
-        noHit: true, damage: 0, guardCost: 0, kind: 'oh',
-        animWindup: 'boss1-combo-overhead-windup', animActive: 'boss1-combo-overhead-mid',
-      },
-      {
-        name: 'sweep', windup: 0, activeStart: 0.04, activeEnd: 0.16, segEnd: 0.2,
-        reach: 88, heightBand: [0, 36], damage: 1, guardCost: 32, kind: 'sw',
-        animWindup: 'boss1-combo-overhead-mid', animActive: 'boss1-combo-overhead',
-      },
-    ],
-    select: { bands: [{ min: 0, max: 100, w: 2.6 }] },
-  },
-
-  // 横薙ぎ（復習）: 低い軌跡。刃の高さ約38px
+  // 横薙ぎ（復習）: 中段・水平。跳んで刃の上を越える
   sweep: {
     id: 'sweep',
     kind: 'sw',
@@ -505,9 +367,9 @@ export const BOSS1_ATTACKS = {
     activeStart: 0.63,
     activeEnd: 0.73,
     recovery: 0.6,
-    reach: 101,              // 刃先94.8＋余裕（新アトラス実測）
-    heightBand: [0, 36],
-    bladeHeight: 39,
+    reach: 76,               // 刃先73.2＋余裕（実測）
+    heightBand: [0, 36],     // 刃の下端35.5px。足元が36より上なら越えている
+    bladeHeight: 51,
     damage: 1,
     guardCost: 32,
     counterable: true,
@@ -520,11 +382,180 @@ export const BOSS1_ATTACKS = {
     segments: [
       {
         name: 'sweep', windup: 0.55, activeStart: 0.63, activeEnd: 0.73, segEnd: 0.79,
-        reach: 101, heightBand: [0, 36], damage: 1, guardCost: 32, kind: 'sw',
+        reach: 76, heightBand: [0, 36], damage: 1, guardCost: 32, kind: 'sw', bladeHeight: 51,
         animWindup: 'boss1-sweep-windup', animActive: 'boss1-sweep',
       },
     ],
+    select: { bands: [{ min: 0, max: 95, w: 2.6 }] },
+  },
+
+  // 溜め1（後半）: 長く溜める振り下ろし。当たる瞬間が遅い
+  chargedOverhead: {
+    id: 'chargedOverhead',
+    kind: 'oh',
+    windup: 1.55,            // 溜めの合計（0.8秒以降は震える）
+    jitterAt: 0.8,
+    activeStart: 1.66,
+    activeEnd: 1.66,
+    recovery: 0.8,
+    reach: 79,
+    impactRadius: 30,
+    heightBand: [0, 40],
+    bladeHeight: 52,
+    damage: 1,
+    guardCost: 44,
+    counterable: true,
+    guardable: true,
+    cooldown: 3.6,
+    animWindup: 'boss1-charged-windup',
+    animActive: 'boss1-charged',
+    animRecovery: 'boss1-charged-recovery',
+    freezePoint: null,
+    segments: [
+      {
+        name: 'slam', windup: 1.55, activeStart: 1.66, activeEnd: 1.66, segEnd: 1.73,
+        reach: 79, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 44, kind: 'oh', bladeHeight: 52,
+        jitterAt: 0.8,
+        animWindup: 'boss1-charged-windup', animActive: 'boss1-charged',
+      },
+    ],
+    select: { bands: [{ min: 0, max: 110, w: 2.2 }] },
+  },
+
+  // 連続1（後半）: 大技9コマそのもの。突き→振り下ろしの2連、どちらもカウンター可能
+  combo1: {
+    id: 'combo1',
+    kind: 'cb',
+    windup: 0.5,
+    activeStart: 0.58,
+    activeEnd: 0.68,
+    recovery: 0.7,
+    reach: 76,               // 突き判定帯 48〜76（実測: 槍先73.2、斧頭後端50.1）
+    minReach: 47,
+    heightBand: [0, 70],
+    bladeHeight: 47,
+    damage: 1,
+    guardCost: 30,
+    counterable: true,
+    guardable: true,
+    cooldown: 3.4,
+    animWindup: 'boss1-combo-windup',
+    animActive: 'boss1-combo',
+    animRecovery: 'boss1-combo-recovery',
+    freezePoint: null,
+    segments: [
+      {
+        name: 'thrust', windup: 0.5, activeStart: 0.58, activeEnd: 0.68, segEnd: 0.74,
+        reach: 76, minReach: 47, heightBand: [0, 70], damage: 1, guardCost: 30, kind: 'th', bladeHeight: 47,
+        animWindup: 'boss1-combo-windup', animActive: 'boss1-combo-thrust',
+      },
+      {
+        name: 'slam', windup: 0.34, activeStart: 0.44, activeEnd: 0.44, segEnd: 0.52,
+        reach: 81, impactRadius: 30, heightBand: [0, 40], damage: 1, guardCost: 36, kind: 'oh', bladeHeight: 52,
+        animWindup: 'boss1-combo-raise', animActive: 'boss1-combo',
+      },
+    ],
+    select: { bands: [{ min: 45, max: 110, w: 2.4 }] },
+  },
+
+  // 振り下ろし連携（後半の目玉）: 浅い振りかぶり→振り下ろしが中段で止まる→薙ぎに繋がる
+  // 読みの合図は通常版より浅い振りかぶり（2コマ目から直接振る）
+  overheadCombo: {
+    id: 'overheadCombo',
+    kind: 'ohs',
+    windup: 0.5,             // 浅い振りかぶり
+    activeStart: 0.7,        // 薙ぎの判定開始（中段停止0.16の後）
+    activeEnd: 0.82,
+    recovery: 0.75,
+    reach: 76,
+    heightBand: [0, 36],
+    bladeHeight: 51,
+    damage: 1,
+    guardCost: 32,
+    counterable: true,
+    guardable: true,
+    cooldown: 3.4,
+    animWindup: 'boss1-combo-overhead-windup',
+    animActive: 'boss1-combo-overhead',
+    animRecovery: 'boss1-combo-overhead-recovery',
+    freezePoint: null,
+    segments: [
+      {
+        // 振り下ろしは中段で止まる（判定なし）。止まる瞬間が読みの材料
+        name: 'down', windup: 0.5, activeStart: 0.5, activeEnd: 0.66, segEnd: 0.66,
+        noHit: true, damage: 0, guardCost: 0, kind: 'oh', bladeHeight: 52,
+        animWindup: 'boss1-combo-overhead-windup', animActive: 'boss1-combo-overhead-mid',
+      },
+      {
+        name: 'sweep', windup: 0, activeStart: 0.04, activeEnd: 0.16, segEnd: 0.2,
+        reach: 76, heightBand: [0, 36], damage: 1, guardCost: 32, kind: 'sw', bladeHeight: 51,
+        animWindup: 'boss1-combo-overhead-mid', animActive: 'boss1-combo-overhead',
+      },
+    ],
     select: { bands: [{ min: 0, max: 100, w: 2.6 }] },
+  },
+
+  // 槍投げ（後半）: 離れすぎた時だけ。斧槍を水平に投げる。到達時刻が問い
+  spearThrow: {
+    id: 'spearThrow',
+    kind: 'proj',
+    windup: 0.6,
+    activeStart: 0.68,       // 投げる時刻
+    activeEnd: 0.68,
+    recovery: 0.85,          // 手ぶらの間（武器が戻るまで）
+    reach: 999,
+    heightBand: [0, 40],     // 投げの高さ46px。跳べば越えられる
+    bladeHeight: 46,
+    damage: 1,
+    guardCost: 30,
+    counterable: true,       // カウンターで弾き落とす（ボスへのダメージは入らない）
+    guardable: true,
+    cooldown: 4.2,
+    animWindup: 'boss1-throw-windup',
+    animActive: 'boss1-throw',
+    animRecovery: 'boss1-throw-recovery',
+    freezePoint: null,
+    segments: [
+      {
+        name: 'throw', windup: 0.6, activeStart: 0.68, activeEnd: 0.68, segEnd: 0.78,
+        noHit: true, damage: 0, guardCost: 0, kind: 'proj', bladeHeight: 46,
+        projectile: { speed: 540, height: 46, radius: 18, damage: 1, guardCost: 30, heightBand: [0, 40] },
+        animWindup: 'boss1-throw-windup', animActive: 'boss1-throw',
+      },
+    ],
+    select: { bands: [{ min: 150, max: 420, w: 3 }] }, // 離れすぎた時だけ出す
+  },
+
+  // 上から強襲（後半）: プレイヤーの位置へ跳んで真下に突き立てる。着地地点が問い
+  aerialPlunge: {
+    id: 'aerialPlunge',
+    kind: 'leap',
+    windup: 0.45,
+    activeStart: 0.45,       // 着地の瞬間に判定（滞空は物理で決まる）
+    activeEnd: 1.2,
+    recovery: 0.95,          // 着地して武器を立てた硬直が隙
+    reach: 44,
+    impactRadius: 34,        // +10 の許容で44
+    heightBand: [0, 30],
+    bladeHeight: 0,
+    damage: 1,
+    guardCost: 40,
+    counterable: true,
+    guardable: true,
+    cooldown: 3.8,
+    animWindup: 'boss1-aerial-windup',
+    animActive: 'boss1-aerial-rise',
+    animRecovery: 'boss1-aerial-land',
+    freezePoint: null,
+    segments: [
+      {
+        name: 'plunge', windup: 0.45, activeStart: 0.45, activeEnd: 99, segEnd: 99,
+        bodyRadius: 44, heightBand: [0, 30], damage: 1, guardCost: 40, kind: 'leap', bladeHeight: 0,
+        leap: { vy: -980, gravity: 4300, targetPlayer: true, maxTravel: 340 },
+        animWindup: 'boss1-aerial-windup', animActive: 'boss1-aerial-rise', animFall: 'boss1-aerial-fall',
+      },
+    ],
+    select: { bands: [{ min: 90, max: 300, w: 2.4 }, { min: 40, max: 89, w: 1 }] },
   },
 };
 
@@ -536,7 +567,7 @@ export const BOSS1_PUNISH = {
   swingAt: 1.05,
   landAt: 1.16,
   endAt: 1.9,
-  landOffset: 72,     // 溜め振り下ろしの着弾点（新アトラス実測70.1＋余裕）
+  landOffset: 79,     // 溜め振り下ろしの着弾点（斧槍実測78.6）
   damage: 2,
   recovery: 0.5,
   animWindup: 'boss1-charged-windup',
@@ -572,14 +603,14 @@ export const BOSS_AI = {
   },
   boss1: {
     attacksPhase1: ['thrust1', 'overhead', 'sweep'],
-    attacksPhase2: ['thrust1', 'thrust2', 'overhead', 'sweep', 'combo1', 'chargedOverhead', 'overheadCombo'],
+    attacksPhase2: ['thrust1', 'overhead', 'sweep', 'combo1', 'chargedOverhead', 'overheadCombo', 'spearThrow', 'aerialPlunge'],
     idle: [0.7, 1.2],
     phase2Idle: [0.55, 0.95],
     initialIdle: 0.8,
     antiRepeat: 0.35,
     movement: {
-      preferred: 62,
-      altPreferred: 80,            // 近距離の攻撃が全て待ちの時は少し離れる
+      preferred: 68,               // 突きの判定帯（62〜94）と薙ぎ（76未満）の両方が届く距離
+      altPreferred: 88,            // 近距離の攻撃が全て待ちの時は少し離れる
       altWhenAllOnCooldown: ['overhead', 'sweep', 'overheadCombo', 'chargedOverhead'],
       retreatBelow: 44,
       approachSpeed: 155,
@@ -694,12 +725,13 @@ export const BOSS_CONFIGS = {
     staggerOnSlash: false,
     anims: {
       idle: 'boss1-idle', walk: 'boss1-walk', stagger: 'boss1-stagger',
-      gearup: 'boss1-charged-windup', down: 'boss1-down',
+      gearup: 'boss1-gearup', down: 'boss1-down',
     },
     fx: { overhead: 'fx-boss1-overhead', sweep: 'fx-boss1-sweep', big: 'fx-boss1-overhead', thrust: 'fx-boss1-thrust' },
     fxTexture: 'boss1-fx',
-    glowPhase2: 0x2dd4bf,
-    glowGearup: 0x2dd4bf,
+    projectileFrame: 75, // extra行3: 投げられた斧槍（8行目×9列+3）
+    glowPhase2: 0xa855f7,
+    glowGearup: 0xa855f7,
   },
 };
 

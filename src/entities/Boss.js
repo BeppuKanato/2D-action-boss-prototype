@@ -8,7 +8,7 @@ import { EventBus, Events } from '../core/EventBus.js';
 import { StateMachine } from '../state/StateMachine.js';
 import {
   createBossStates, beginAttack, resumeAttack, releaseHold, cancelToIdle,
-  enterStagger, enterPunish, startGearup, enterSerious, updateShockwaves, playSfx,
+  enterStagger, enterPunish, startGearup, enterSerious, updateShockwaves, updateProjectiles, playSfx,
 } from '../state/BossStates.js';
 import { BossBrainComponent } from '../components/boss/BossBrainComponent.js';
 import { BossMovementComponent } from '../components/boss/BossMovementComponent.js';
@@ -47,6 +47,7 @@ export class Boss {
     this.animStretch = 1;
     this.squash = 0;
     this.shockwaves = [];
+    this.projectiles = [];
     this.attack = null;
     this.attackOpts = {};
     this.frozen = false;
@@ -141,6 +142,8 @@ export class Boss {
     this.attack = null;
     for (const s of this.shockwaves) if (s.gfx) s.gfx.destroy();
     this.shockwaves = [];
+    for (const p of this.projectiles) if (p.spr) p.spr.destroy();
+    this.projectiles = [];
     this.setGlow(null);
     this.brain.reset();
     this.brain.enabled = false;
@@ -185,6 +188,7 @@ export class Boss {
     this.movement.update(dt);
     this.state.update(dt);
     updateShockwaves(this, dt);
+    updateProjectiles(this, dt);
     if (this.pendingPunish) {
       this.pendingPunish = false;
       enterPunish(this);
@@ -208,6 +212,7 @@ export class Boss {
     EventBus.off(Events.GUARD_BREAK, this._onGuardBreak);
     EventBus.off(Events.PLAYER_DOWN, this._onPlayerDown);
     for (const s of this.shockwaves) if (s.gfx) s.gfx.destroy();
+    for (const p of this.projectiles) if (p.spr) p.spr.destroy();
     this.sprite.destroy();
     this.shadow.destroy();
     this.glow.destroy();

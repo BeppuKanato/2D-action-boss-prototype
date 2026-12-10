@@ -1,0 +1,332 @@
+{
+ "console": [
+  "log: %c %c %c %c %c Phaser v3.60.0 (WebGL | Web Audio) %c https://phaser.io background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent",
+  "warning: [.WebGL-0x2f9400360e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x2f9400360e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x2f9400360e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x2f9400360e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "checks": {
+  "setup": {
+   "bx": 640,
+   "px": 340,
+   "bhp": 14,
+   "php": 5
+  },
+  "thrust-pocket": {
+   "php": 5,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": false,
+   "bx": 640,
+   "px": 600,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "thrust-hit": {
+   "php": 4,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": false,
+   "bx": 640,
+   "px": 527,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "overhead-hit": {
+   "php": 4,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": false,
+   "bx": 640,
+   "px": 528,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "overhead-miss": {
+   "php": 5,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": false,
+   "bx": 640,
+   "px": 490,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "sweep-hit": {
+   "php": 4,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": false,
+   "bx": 640,
+   "px": 547,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "sweep-jump": {
+   "php": 5,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": false,
+   "bx": 640,
+   "px": 580,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "phase2": {
+   "php": 5,
+   "bhp": 7,
+   "dur": 100,
+   "bossState": "gearup",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 580,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "combo1": {
+   "php": 3,
+   "bhp": 7,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 526,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "combo-counter": {
+   "php": 5,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 687,
+   "px": 596,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0,
+   "bhpBefore": 7
+  },
+  "charged": {
+   "php": 4,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 527,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0,
+   "phpAt1.2s": 5
+  },
+  "ohcombo": {
+   "php": 4,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 547,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0,
+   "phpDuringDown": 5
+  },
+  "throw-hit": {
+   "php": 4,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 347,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "throw-guard": {
+   "php": 5,
+   "bhp": 4,
+   "dur": 78,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 359,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "throw-counter": {
+   "php": 5,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 406,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0,
+   "bhpBefore": 4
+  },
+  "throw-jump": {
+   "php": 5,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 640,
+   "px": 380,
+   "projs": 1,
+   "mode": "fight",
+   "airY": 0
+  },
+  "aerial-hit": {
+   "php": 4,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 462,
+   "px": 427,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0,
+   "pxAtLeap": 460
+  },
+  "aerial-dodge": {
+   "php": 5,
+   "bhp": 4,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 462,
+   "px": 391,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "aerial-counter": {
+   "php": 5,
+   "bhp": 1,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 509,
+   "px": 486,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0,
+   "bhpBefore": 4
+  },
+  "punish": {
+   "php": 3,
+   "bhp": 1,
+   "dur": 44,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 618,
+   "px": 500,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  },
+  "frame-sizes": {
+   "idle": {
+    "w": 320,
+    "h": 192
+   },
+   "thrust-f4": {
+    "w": 320,
+    "h": 192
+   },
+   "combo-f4": {
+    "w": 320,
+    "h": 192
+   },
+   "combo-f9": {
+    "w": 320,
+    "h": 192
+   },
+   "overhead-f5": {
+    "w": 320,
+    "h": 192
+   }
+  },
+  "victory": {
+   "php": 3,
+   "bhp": 0,
+   "dur": 50,
+   "bossState": "down",
+   "pState": "idle",
+   "phase2": true,
+   "bx": 618,
+   "px": 500,
+   "projs": 0,
+   "mode": "win",
+   "airY": 0
+  },
+  "defeat": {
+   "php": 0,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "down",
+   "phase2": false,
+   "bx": 640,
+   "px": 340,
+   "projs": 0,
+   "mode": "defeat",
+   "airY": 0
+  },
+  "retry": {
+   "php": 5,
+   "bhp": 14,
+   "dur": 100,
+   "bossState": "idle",
+   "pState": "idle",
+   "phase2": false,
+   "bx": 617,
+   "px": 340,
+   "projs": 0,
+   "mode": "fight",
+   "airY": 0
+  }
+ },
+ "errors": []
+}

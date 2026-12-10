@@ -1,5 +1,5 @@
-// Boss1.js — 冒険ボス1（突き・連続・溜め・振り下ろし連携）
-// HP14。HP7以下で後半へ移行し（構え＋青緑の発光＋音）、攻撃が増える。
+// Boss1.js — 冒険ボス1（斧槍。突き・連続・溜め・振り下ろし連携・槍投げ・上から強襲）
+// HP14。HP7以下で後半へ移行し（構え＋紫の発光＋音）、攻撃が増える。
 // ガードブレイクの大技は溜め振り下ろし。倒れたら倒れる演出の後、勝利表示へ。
 import { BOSS_CONFIGS, BOSS_PROGRESS } from '../data/attacks.js';
 import { TUNING } from '../data/tuning.js';

@@ -36,11 +36,12 @@ export class CounterComponent {
   }
 
   // 有効窓の間に攻撃が来た。弾きへ移行する（ダメージはまだ入らない）
-  onContact(x, y, dir) {
+  // opts.noDamage: 飛翔体の弾き落とし等、ボスへダメージが入らない弾き
+  onContact(x, y, dir, opts = {}) {
     if (!this.windowOpen) return false;
     this.phase = 'iaido';
     this.t = 0;
-    this.contactPoint = { x, y, dir };
+    this.contactPoint = { x, y, dir, noDamage: !!opts.noDamage };
     return true;
   }
 
