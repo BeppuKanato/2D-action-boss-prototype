@@ -654,6 +654,35 @@ function spawnFx(name,x,y,o){o=o||{};fxList.push({name:name,x:x,y:y,t:0,dir:o.di
 function fxFrames(f){return f.frames||[0,1,2,3];}
 function fxMs(f){return f.ms||FX_DEFS[f.name].ms;}
 function updateFxList(dt){for(var i=fxList.length-1;i>=0;i--){var f=fxList[i];f.t+=dt;if(f.t>f.delay+fxFrames(f).length*fxMs(f)/1000+0.02)fxList.splice(i,1);}}
+function drawGuardArc(){
+  var hit=Math.max(0,Math.min(1,(player._guardHitT||0)/0.15));
+  if(!((player.guardOn&&player.pose==='guard')||hit>0))return;
+  var gdir=boss.x>=player.x?1:-1;
+  var fade=hit>0?1:Math.min(1,player.poseT/0.14);
+  var cx=player.x,cy=player.y-51;
+  var x0=cx+gdir*16,y0=cy-44;
+  var x1=cx+gdir*47,y1=cy;
+  var x2=cx+gdir*16,y2=cy+44;
+  function q(t){var u=1-t;return{x:u*u*x0+2*u*t*x1+t*t*x2,y:u*u*y0+2*u*t*y1+t*t*y2};}
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.shadowColor='rgba(140,240,255,0.75)';ctx.shadowBlur=5+hit*7;
+  for(var pass=0;pass<2;pass++){
+    for(var i=0;i<28;i++){
+      var t0=i/28,t1=(i+1)/28,tm=(t0+t1)/2;
+      var taper=Math.sin(Math.PI*tm);
+      var p0=q(t0),p1=q(t1);
+      if(pass===0){
+        ctx.strokeStyle='rgba(95,225,245,'+(0.16*fade*(0.35+0.65*taper)+0.10*hit)+')';
+        ctx.lineWidth=(4.2+2.4*hit)*(0.45+0.55*taper);
+      }else{
+        ctx.strokeStyle='rgba(225,253,255,'+(fade*(0.48+0.52*taper))+')';
+        ctx.lineWidth=(1.1+1.7*taper)*(1+hit*0.85);
+      }
+      ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 function drawFxList(){
   if(!fxReady)return;
   ctx.save();ctx.imageSmoothingEnabled=true;
@@ -849,16 +878,12 @@ function resolveBossHit(opt){
   if(player.guardOn){
     player._guardHitT=0.15;
     player.guard-=opt.guardCost||36;
-    // Guard read: a small clink spark at the contact point plus a short shield arc
-    // standing in front of the player (convex side toward the enemy), tilted to meet
-    // the incoming blade. Kept small, solid (non-additive) and brief so it never
-    // reads as the player's own slash arcs (attack/counter rows stay large and glowing).
+    // Guard read: the thin parenthesis arc is drawn persistently while guard is
+    // held; on contact it brightens/thickens and a small spark marks the impact.
     var gdir=boss.x>=player.x?1:-1;
     var lowHit=(opt.kind==='sw'||opt.kind==='wave');
     var gy=lowHit?player.y-24:(opt.kind==='oh'||opt.kind==='leap')?player.y-52:player.y-42;
-    var grot={oh:0.5,leap:0.7,sw:-0.15,wave:-0.1,dash:0,spin:0}[opt.kind]||0;
-    spawnFx('guard',player.x+gdir*13,gy,{size:52,dir:gdir,rot:grot,frames:[1,2],ms:60,add:false});
-    spawnFx('spark',player.x+gdir*28,gy,{size:40,dir:gdir,frames:[1,2],ms:60});
+    spawnFx('spark',player.x+gdir*34,gy,{size:40,dir:gdir,frames:[1,2],ms:60});
     SFX.guardHit();
     player.vx=(player.x<boss.x?-1:1)*160;hitstop=Math.max(hitstop,0.03);
     updateHUD();
@@ -1494,7 +1519,7 @@ function render(){
   drawTrails();
   // boss first, then player (blink when invincible)
   drawFigure(boss,true);
-  if(!(player.ifr>0&&Math.floor(time*18)%2===0))drawFigure(player,false);
+  if(!(player.ifr>0&&Math.floor(time*18)%2===0)){drawFigure(player,false);drawGuardArc();}
   // shockwaves
   shockwaves.forEach(function(s){
     ctx.fillStyle='rgba(255,190,120,0.8)';
